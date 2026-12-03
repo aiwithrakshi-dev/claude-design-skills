@@ -51,9 +51,19 @@ def read_skill(path):
     return yaml.safe_load(m.group(1)) or {}, text[m.end():]
 
 
+def yaml_problem(err):
+    """One line for a YAML error: what is wrong and where in SKILL.md (the frontmatter starts on line 2)."""
+    mark = getattr(err, "problem_mark", None)
+    where = f" (line {mark.line + 2}, column {mark.column + 1})" if mark else ""
+    return f"{getattr(err, 'problem', None) or err}{where}"
+
+
 def validate_skill(plugin, folder, path):
     errors = []
-    fm, _ = read_skill(path)
+    try:
+        fm, _ = read_skill(path)
+    except yaml.YAMLError as err:
+        return [f"{plugin}/{folder}: SKILL.md frontmatter is not valid YAML: {yaml_problem(err)}"]
     if not isinstance(fm, dict):
         return [f"{plugin}/{folder}: SKILL.md has no valid YAML frontmatter"]
     name = str(fm.get("name", ""))
@@ -83,9 +93,14 @@ def skills_of(plugin_dir):
     for folder in sorted(os.listdir(sdir)):
         p = os.path.join(sdir, folder, "SKILL.md")
         if os.path.isfile(p):
-            fm, _ = read_skill(p)
-            desc = re.sub(r"\s+", " ", str((fm or {}).get("description", ""))).strip()
-            manual = bool((fm or {}).get("disable-model-invocation"))
+            try:
+                fm, _ = read_skill(p)
+            except yaml.YAMLError:
+                fm = None
+            if not isinstance(fm, dict):  # broken or missing frontmatter: validate_skill reports it
+                fm = {}
+            desc = re.sub(r"\s+", " ", str(fm.get("description", ""))).strip()
+            manual = bool(fm.get("disable-model-invocation"))
             out.append({"name": folder, "description": desc, "manual": manual, "path": p})
     return out
 
