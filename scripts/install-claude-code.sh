@@ -12,10 +12,23 @@ if ! command -v claude >/dev/null 2>&1; then
   exit 1
 fi
 
+# Accept "gsap" as well as the full name "website-dev-gsap", and check every name before anything is installed.
+PICK=""
+for p in ${*:-$ALL}; do
+  p="${p#website-dev-}"
+  case " $ALL " in
+    *" $p "*) PICK="$PICK $p" ;;
+    *)
+      echo "Unknown plugin: $p" >&2
+      echo "Usage: bash scripts/install-claude-code.sh [plugin ...]   (no names installs all)" >&2
+      echo "Plugins: $ALL" >&2
+      exit 1 ;;
+  esac
+done
+
 echo "Adding the marketplace $REPO ..."
 claude plugin marketplace add "$REPO" || claude plugin marketplace update "$MARKET"
 
-PICK="${*:-$ALL}"
 for p in $PICK; do
   echo "Installing website-dev-$p ..."
   claude plugin install "website-dev-$p@$MARKET"
