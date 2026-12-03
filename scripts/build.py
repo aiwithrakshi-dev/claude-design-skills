@@ -288,5 +288,12 @@ def main():
 
 
 if __name__ == "__main__":
+    # Anything other than --check used to fall through to a full rebuild (a mistyped --check, or --help).
+    extra = [a for a in sys.argv[1:] if a != "--check"]
+    if "-h" in extra or "--help" in extra:
+        print(__doc__.strip())
+        sys.exit(0)
+    if extra:
+        sys.exit(f"Unknown argument: {' '.join(extra)}\nUsage: python3 scripts/build.py [--check]   (--check validates only, changes nothing)")
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     main()
