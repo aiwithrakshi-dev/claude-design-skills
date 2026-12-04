@@ -836,8 +836,11 @@ docs/SKILLS.md                    every skill with its full description
 catalog.json                      the same list as data (plugin, skill, how to call it)
 scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)
 scripts/build.py                  validator and builder
+scripts/readme.py                 writes this README.md (build.py runs it)
 scripts/install-claude-code.*     install all plugins into Claude Code
 ```
+
+README.md, catalog.json, docs/SKILLS.md, the marketplace file and each plugin's README.md, NOTICE.md and plugin.json are written by the build, so a hand edit is lost on the next build. Change `scripts/plugins.json` or `scripts/readme.py` instead, then run `python3 scripts/build.py`.
 
 To suggest a skill, report a broken one or ask for a change, open an issue or a pull request. If you are one of the original authors and want your work changed or removed, open an issue and it will be handled quickly.
 
