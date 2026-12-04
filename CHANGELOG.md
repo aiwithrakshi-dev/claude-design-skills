@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Scripts only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
+
+- `install-claude-code.sh` accepts full plugin names (`website-dev-gsap`) as well as short ones (`gsap`), and checks
+  every name before it installs anything.
+- `build.py --help` prints the usage, and an unknown argument (such as a mistyped `--chek`) stops with an error instead
+  of running a full rebuild.
+- `build.py` reports a `SKILL.md` with broken YAML frontmatter as a validation error naming the plugin, the skill, the
+  line and the column, instead of stopping with a traceback.
+
 ## 1.0.0 (2026-11-26)
 
 - First release: 15 plugins and the all-in-one `website-dev-skills` bundle, 343 skills in total.
