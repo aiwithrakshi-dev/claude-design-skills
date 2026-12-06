@@ -10,6 +10,8 @@ Scripts only: no skill or plugin changed, and the files in `dist/` are still the
   of running a full rebuild.
 - `build.py` reports a `SKILL.md` with broken YAML frontmatter as a validation error naming the plugin, the skill, the
   line and the column, instead of stopping with a traceback.
+- `build.py --check` reports a plugin in `scripts/plugins.json` that lacks a key the build reads (such as `category` or
+  `samples`), instead of passing and leaving the build to stop with a `KeyError`.
 
 ## 1.0.0 (2026-11-26)
 

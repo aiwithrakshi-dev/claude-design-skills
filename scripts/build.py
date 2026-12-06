@@ -184,6 +184,27 @@ def write_plugin_meta(p, skills):
     open(os.path.join(pdir, "NOTICE.md"), "w", encoding="utf-8").write("\n".join(notice))
 
 
+# Every key build.py and readme.py read from a plugins.json entry ("note" is optional).
+PLUGIN_KEYS = ("name", "title", "author", "license", "upstream", "best_for", "category", "samples")
+
+
+def config_errors():
+    """Missing plugins.json keys. --check used to pass without them, and the build then stopped with a KeyError."""
+    errors = []
+    for i, p in enumerate(CFG["plugins"], 1):
+        missing = [k for k in PLUGIN_KEYS if k not in p]
+        if missing:
+            errors.append(f"scripts/plugins.json: plugin {p.get('name') or '#' + str(i)} has no {', '.join(missing)}")
+    return errors
+
+
+def fail(errors):
+    print("VALIDATION FAILED:")
+    for e in errors:
+        print("  -", e)
+    sys.exit(1)
+
+
 def zip_dir(src, dest):
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for r, ds, fs in os.walk(src):
@@ -196,6 +217,9 @@ def zip_dir(src, dest):
 
 
 def main():
+    config = config_errors()  # the loop below reads these keys
+    if config:
+        fail(config)
     all_errors = []
     catalog = []
     per_plugin = {}
@@ -219,10 +243,7 @@ def main():
         all_errors.append("skill names repeat across plugins (the bundle needs unique names): " + ", ".join(dupes))
 
     if all_errors:
-        print("VALIDATION FAILED:")
-        for e in all_errors:
-            print("  -", e)
-        sys.exit(1)
+        fail(all_errors)
     total = len(catalog)
     print(f"Validation passed: {len(CFG['plugins'])} plugins, {total} skills.")
     if CHECK_ONLY:
