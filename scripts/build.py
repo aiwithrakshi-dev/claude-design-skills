@@ -213,6 +213,33 @@ def config_errors():
     return errors
 
 
+# The install scripts keep their own list of short plugin names. A plugin added to plugins.json but not to them was
+# never installed by "install all", and nothing reported it.
+INSTALL_LISTS = {
+    "scripts/install-claude-code.sh": r'^ALL="([^"]*)"',
+    "scripts/install-claude-code.ps1": r"^\$All = @\(([^)]*)\)",
+}
+
+
+def install_script_errors():
+    want = [p["name"].removeprefix("website-dev-") for p in CFG["plugins"]]
+    errors = []
+    for rel, pattern in INSTALL_LISTS.items():
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            m = re.search(pattern, f.read(), re.M)
+        if not m:
+            errors.append(f"{rel}: its list of plugin names was not found")
+            continue
+        have = re.findall(r"[a-z0-9-]+", m.group(1))
+        missing = [n for n in want if n not in have]
+        extra = [n for n in have if n not in want]
+        if missing:
+            errors.append(f"{rel}: does not install {', '.join(missing)} (listed in scripts/plugins.json)")
+        if extra:
+            errors.append(f"{rel}: lists {', '.join(extra)}, which scripts/plugins.json does not have")
+    return errors
+
+
 def fail(errors):
     print("VALIDATION FAILED:")
     for e in errors:
@@ -235,7 +262,7 @@ def main():
     config = config_errors()  # the loop below reads these keys
     if config:
         fail(config)
-    all_errors = []
+    all_errors = install_script_errors()
     catalog = []
     per_plugin = {}
     for p in CFG["plugins"]:

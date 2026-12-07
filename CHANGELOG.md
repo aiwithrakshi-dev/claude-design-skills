@@ -14,6 +14,8 @@ Scripts only: no skill or plugin changed, and the files in `dist/` are still the
   `samples`), instead of passing and leaving the build to stop with a `KeyError`.
 - `build.py` names `scripts/plugins.json` when it is not valid JSON (with the line and column) or lacks a top-level key
   such as `version`, instead of stopping with a traceback.
+- `build.py --check` fails when the plugin list in `install-claude-code.sh` or `install-claude-code.ps1` does not match
+  `scripts/plugins.json`, so a new plugin cannot be left out of "install all".
 
 ## 1.0.0 (2026-11-26)
 
