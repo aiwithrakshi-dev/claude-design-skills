@@ -12,6 +12,8 @@ Scripts only: no skill or plugin changed, and the files in `dist/` are still the
   line and the column, instead of stopping with a traceback.
 - `build.py --check` reports a plugin in `scripts/plugins.json` that lacks a key the build reads (such as `category` or
   `samples`), instead of passing and leaving the build to stop with a `KeyError`.
+- `build.py` names `scripts/plugins.json` when it is not valid JSON (with the line and column) or lacks a top-level key
+  such as `version`, instead of stopping with a traceback.
 
 ## 1.0.0 (2026-11-26)
 

@@ -28,7 +28,22 @@ except ImportError:  # pragma: no cover
     sys.exit("PyYAML is required: pip install pyyaml")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CFG = json.load(open(os.path.join(ROOT, "scripts", "plugins.json"), encoding="utf-8"))
+
+
+def load_config(path):
+    """scripts/plugins.json. A typo in it used to end in a JSON or KeyError traceback that did not name the file."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except json.JSONDecodeError as err:
+        sys.exit(f"scripts/plugins.json is not valid JSON: {err}")
+    missing = [k for k in ("repo", "marketplace", "bundle", "version", "packager", "plugins") if k not in cfg]
+    if missing:
+        sys.exit(f"scripts/plugins.json has no {', '.join(missing)}")
+    return cfg
+
+
+CFG = load_config(os.path.join(ROOT, "scripts", "plugins.json"))
 REPO = CFG["repo"]
 REPO_URL = f"https://github.com/{REPO}"
 MARKET = CFG["marketplace"]
