@@ -821,7 +821,7 @@ All 343 skills, grouped by plugin. Open a group to see every skill. Full descrip
 
 ```bash
 pip install pyyaml
-python3 scripts/build.py --check   # validate plugins.json, the install scripts and every skill; change nothing
+python3 scripts/build.py --check   # validate plugins.json, the install scripts and every skill, and name the files a build would rewrite; change nothing
 python3 scripts/build.py           # rebuild plugin.json files, READMEs, docs, catalog.json and dist/*.plugin
 claude plugin validate .           # optional: Claude Code's own marketplace check
 ```

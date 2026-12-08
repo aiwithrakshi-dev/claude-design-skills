@@ -11,7 +11,7 @@ What this does, in order:
 
 Usage:
   python3 scripts/build.py            # build everything
-  python3 scripts/build.py --check    # validate only, change nothing
+  python3 scripts/build.py --check    # validate, and name generated files that are out of date; change nothing
 
 Needs Python 3.9+ and PyYAML (pip install pyyaml).
 """
@@ -130,9 +130,16 @@ def md_escape(text):
     return text.replace("|", "\\|")
 
 
-def write_plugin_meta(p, skills):
-    pdir = os.path.join(PLUGINS_DIR, p["name"])
-    os.makedirs(os.path.join(pdir, ".claude-plugin"), exist_ok=True)
+def write_text(rel, text):
+    path = os.path.join(ROOT, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def plugin_meta(p, skills):
+    """plugins/<name>/.claude-plugin/plugin.json, README.md and NOTICE.md, as {path from the repo root: text}."""
+    rel = f"plugins/{p['name']}"
     count = len(skills)
     kind = f"{count} skill{'s' if count != 1 else ''}" if count else "MCP connector"
     manifest = {
@@ -145,7 +152,6 @@ def write_plugin_meta(p, skills):
         "license": p["license"].split(" ")[0],
         "keywords": ["website", "frontend", "design", "ui", "ux", "animation", p["category"].lower()],
     }
-    json.dump(manifest, open(os.path.join(pdir, ".claude-plugin", "plugin.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 
     upstream_links = " + ".join(f"[{u.strip().split(' ')[0]}](https://github.com/{u.strip().split(' ')[0]})" for u in p["upstream"].split("+") if "/" in u)
     lines = [
@@ -176,7 +182,6 @@ def write_plugin_meta(p, skills):
             tag = " *(run it by name, e.g. `/" + s["name"] + "`)*" if s["manual"] else ""
             lines.append(f"| `{s['name']}` | {md_escape(first_sentence(s['description']))}{tag} |")
         lines.append("")
-    open(os.path.join(pdir, "README.md"), "w", encoding="utf-8").write("\n".join(lines))
 
     notice = [
         f"# NOTICE for {p['name']}",
@@ -196,7 +201,70 @@ def write_plugin_meta(p, skills):
     if p["name"] == "website-dev-interface-guidelines":
         notice.append("- The original `command.md` was turned into a skill (`web-interface-guidelines`).")
     notice.append("")
-    open(os.path.join(pdir, "NOTICE.md"), "w", encoding="utf-8").write("\n".join(notice))
+    return {
+        f"{rel}/.claude-plugin/plugin.json": json.dumps(manifest, indent=2, ensure_ascii=False),
+        f"{rel}/README.md": "\n".join(lines),
+        f"{rel}/NOTICE.md": "\n".join(notice),
+    }
+
+
+def marketplace_json(total):
+    """.claude-plugin/marketplace.json (Claude Code and Customize > Plugins > Add marketplace)."""
+    market = {
+        "name": MARKET,
+        "description": f"website-dev-skills by {CFG['packager']}: {total} open-source skills for building websites with Claude.",
+        "owner": {"name": "Rakshith", "url": "https://github.com/aiwithrakshi-dev"},
+        "plugins": [
+            {"name": p["name"], "source": f"./plugins/{p['name']}", "description": f"{p['title']}: {p['best_for']}", "version": VERSION, "category": p["category"]}
+            for p in CFG["plugins"]
+        ],
+    }
+    return json.dumps(market, indent=2, ensure_ascii=False)
+
+
+def catalog_json(per_plugin, catalog, total):
+    return json.dumps({"version": VERSION, "repository": REPO_URL, "total_skills": total, "plugins": [
+        {"name": p["name"], "title": p["title"], "author": p["author"], "license": p["license"], "upstream": p["upstream"], "skills": len(per_plugin[p["name"]])} for p in CFG["plugins"]
+    ], "skills": catalog}, indent=1, ensure_ascii=False)
+
+
+def skills_doc(per_plugin, total):
+    """docs/SKILLS.md: full catalog with full descriptions."""
+    doc = [f"# Full skill catalog ({total} skills)", "", "Every skill in website-dev-skills, grouped by plugin, with its full description.", "Call a skill by name, for example `/website-dev-gsap:gsap-scrolltrigger`, or just describe the task and Claude picks the right one.", ""]
+    for p in CFG["plugins"]:
+        sk = per_plugin[p["name"]]
+        if not sk:
+            continue
+        doc += [f"## {p['name']} ({len(sk)})", "", f"By {p['author']} · {p['license']} · source: {p['upstream']}", ""]
+        for s in sk:
+            doc.append(f"- **`{s['name']}`**{' (run by name only)' if s['manual'] else ''}: {s['description']}")
+        doc.append("")
+    return "\n".join(doc)
+
+
+def generated_files(per_plugin, catalog, total):
+    """Every file the build writes from scripts/plugins.json and the skills, except README.md (it needs dist/) and dist/."""
+    files = {}
+    for p in CFG["plugins"]:
+        files.update(plugin_meta(p, per_plugin[p["name"]]))
+    files[".claude-plugin/marketplace.json"] = marketplace_json(total)
+    files["catalog.json"] = catalog_json(per_plugin, catalog, total)
+    files["docs/SKILLS.md"] = skills_doc(per_plugin, total)
+    return files
+
+
+def out_of_date(files):
+    """The generated files that differ from what the next build would write (for --check; it does not fail on them)."""
+    stale = []
+    for rel, text in files.items():
+        try:
+            with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+                same = f.read() == text
+        except OSError:
+            same = False
+        if not same:
+            stale.append(rel)
+    return stale
 
 
 # Every key build.py and readme.py read from a plugins.json entry ("note" is optional).
@@ -288,11 +356,18 @@ def main():
         fail(all_errors)
     total = len(catalog)
     print(f"Validation passed: {len(CFG['plugins'])} plugins, {total} skills.")
+    files = generated_files(per_plugin, catalog, total)
     if CHECK_ONLY:
+        # an edited skill or plugins.json passes --check, but the files built from them still say the old thing
+        stale = out_of_date(files)
+        if stale:
+            shown = ", ".join(stale[:6]) + (f" and {len(stale) - 6} more" if len(stale) > 6 else "")
+            print(f"Out of date: the next build rewrites {shown}. Run python3 scripts/build.py (it also rebuilds README.md and dist/).")
         return
 
-    for p in CFG["plugins"]:
-        write_plugin_meta(p, per_plugin[p["name"]])
+    for rel, text in files.items():
+        if rel.startswith("plugins/"):
+            write_text(rel, text)
 
     # All-in-one bundle (skills only; the shadcn MCP stays a separate plugin)
     shutil.rmtree(BUILD, ignore_errors=True)
@@ -323,34 +398,8 @@ def main():
     open(os.path.join(bdir, "README.md"), "w", encoding="utf-8").write(
         f"# {BUNDLE}\n\nAll {bundle_count} skills from {REPO_URL} in one plugin. Every skill keeps its original author's license; see `licenses/` and `THIRD_PARTY_NOTICES.md`.\n")
 
-    # Marketplace (Claude Code and Customize > Plugins > Add marketplace)
-    market = {
-        "name": MARKET,
-        "description": f"website-dev-skills by {CFG['packager']}: {total} open-source skills for building websites with Claude.",
-        "owner": {"name": "Rakshith", "url": "https://github.com/aiwithrakshi-dev"},
-        "plugins": [
-            {"name": p["name"], "source": f"./plugins/{p['name']}", "description": f"{p['title']}: {p['best_for']}", "version": VERSION, "category": p["category"]}
-            for p in CFG["plugins"]
-        ],
-    }
-    json.dump(market, open(os.path.join(ROOT, ".claude-plugin", "marketplace.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-
-    json.dump({"version": VERSION, "repository": REPO_URL, "total_skills": total, "plugins": [
-        {"name": p["name"], "title": p["title"], "author": p["author"], "license": p["license"], "upstream": p["upstream"], "skills": len(per_plugin[p["name"]])} for p in CFG["plugins"]
-    ], "skills": catalog}, open(os.path.join(ROOT, "catalog.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-
-    # docs/SKILLS.md: full catalog with full descriptions
-    doc = [f"# Full skill catalog ({total} skills)", "", "Every skill in website-dev-skills, grouped by plugin, with its full description.", "Call a skill by name, for example `/website-dev-gsap:gsap-scrolltrigger`, or just describe the task and Claude picks the right one.", ""]
-    for p in CFG["plugins"]:
-        sk = per_plugin[p["name"]]
-        if not sk:
-            continue
-        doc += [f"## {p['name']} ({len(sk)})", "", f"By {p['author']} · {p['license']} · source: {p['upstream']}", ""]
-        for s in sk:
-            doc.append(f"- **`{s['name']}`**{' (run by name only)' if s['manual'] else ''}: {s['description']}")
-        doc.append("")
-    os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
-    open(os.path.join(ROOT, "docs", "SKILLS.md"), "w", encoding="utf-8").write("\n".join(doc))
+    for rel in (".claude-plugin/marketplace.json", "catalog.json", "docs/SKILLS.md"):
+        write_text(rel, files[rel])
 
     # dist zips
     shutil.rmtree(DIST, ignore_errors=True)

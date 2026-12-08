@@ -226,7 +226,7 @@ def write_readme(root, cfg, per_plugin, total, bundle_count):
     a("")
     a("```bash")
     a("pip install pyyaml")
-    a("python3 scripts/build.py --check   # validate plugins.json, the install scripts and every skill; change nothing")
+    a("python3 scripts/build.py --check   # validate plugins.json, the install scripts and every skill, and name the files a build would rewrite; change nothing")
     a("python3 scripts/build.py           # rebuild plugin.json files, READMEs, docs, catalog.json and dist/*.plugin")
     a("claude plugin validate .           # optional: Claude Code's own marketplace check")
     a("```")
