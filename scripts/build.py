@@ -308,6 +308,22 @@ def install_script_errors():
     return errors
 
 
+def left_out():
+    """Folders under plugins/ that the build skips without a word: a plugin folder scripts/plugins.json does not list is
+    never built, put in the marketplace or installed, and a folder in skills/ without a SKILL.md is not validated, not
+    a skill Claude can load, and not copied into the bundle (though it still ships in its plugin's .plugin file)."""
+    listed = [p["name"] for p in CFG["plugins"]]
+    unlisted = [f"plugins/{d}" for d in sorted(os.listdir(PLUGINS_DIR))
+                if os.path.isdir(os.path.join(PLUGINS_DIR, d)) and d not in listed and not d.startswith(".")]
+    no_skill = []
+    for name in listed:
+        sdir = os.path.join(PLUGINS_DIR, name, "skills")
+        if os.path.isdir(sdir):
+            no_skill += [f"plugins/{name}/skills/{d}" for d in sorted(os.listdir(sdir))
+                         if os.path.isdir(os.path.join(sdir, d)) and not d.startswith(".") and not os.path.isfile(os.path.join(sdir, d, "SKILL.md"))]
+    return unlisted, no_skill
+
+
 def fail(errors):
     print("VALIDATION FAILED:")
     for e in errors:
@@ -356,6 +372,11 @@ def main():
         fail(all_errors)
     total = len(catalog)
     print(f"Validation passed: {len(CFG['plugins'])} plugins, {total} skills.")
+    unlisted, no_skill = left_out()
+    if unlisted:
+        print(f"Not built: {', '.join(unlisted)} (not in scripts/plugins.json, so not in the marketplace or dist/).")
+    if no_skill:
+        print(f"Not a skill: {', '.join(no_skill)} (no SKILL.md, so it is not validated or bundled and Claude does not load it).")
     files = generated_files(per_plugin, catalog, total)
     if CHECK_ONLY:
         # an edited skill or plugins.json passes --check, but the files built from them still say the old thing

@@ -19,6 +19,9 @@ Scripts only: no skill or plugin changed, and the files in `dist/` are still the
 - `build.py --check` names the generated files that are out of date with the skills and `scripts/plugins.json` (each
   plugin's README.md, NOTICE.md and plugin.json, the marketplace file, catalog.json, docs/SKILLS.md), so an edit that
   passes validation also shows which files still need a rebuild. It reports them without failing.
+- `build.py` names the folders under `plugins/` that it skips: a plugin folder that `scripts/plugins.json` does not list
+  (never built, put in the marketplace or installed), and a folder in a plugin's `skills/` without a `SKILL.md` (not
+  validated, not loaded by Claude and not copied into the bundle). It reports them without failing.
 
 ## 1.0.0 (2026-11-26)
 
