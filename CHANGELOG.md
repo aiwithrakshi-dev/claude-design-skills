@@ -6,6 +6,8 @@ Scripts only: no skill or plugin changed, and the files in `dist/` are still the
 
 - `install-claude-code.sh` accepts full plugin names (`website-dev-gsap`) as well as short ones (`gsap`), and checks
   every name before it installs anything.
+- `install-claude-code.sh` says which step failed (the marketplace, or the plugin it was installing) and exits 1,
+  instead of ending on the claude command's own error with no hint of how far it got.
 - `build.py --help` prints the usage, and an unknown argument (such as a mistyped `--chek`) stops with an error instead
   of running a full rebuild.
 - `build.py` reports a `SKILL.md` with broken YAML frontmatter as a validation error naming the plugin, the skill, the
