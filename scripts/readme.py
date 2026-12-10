@@ -6,12 +6,23 @@ RAW = "https://github.com/{repo}/raw/main/dist/{file}"
 
 
 def _first(text, limit=150):
+    """First sentence of a skill description for the README tables, cut at a word boundary with "…" past `limit`."""
     m = re.match(r"(.+?[.!?])(\s|$)", text)
     s = m.group(1) if m else text
     return s if len(s) <= limit else s[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
 def write_readme(root, cfg, per_plugin, total, bundle_count):
+    """Write <root>/README.md, every line of it, so a hand edit to README.md is lost on the next build.
+
+    root          repository root.
+    cfg           scripts/plugins.json as loaded by build.py (repo, marketplace, bundle, plugins, ...).
+    per_plugin    {plugin name: [skill dicts from build.skills_of]}.
+    total         number of skills across all plugins; bundle_count is the number in the all-in-one bundle.
+
+    The download table shows the size of each dist/*.plugin file, so build.py calls this after it has zipped them;
+    without them os.path.getsize raises FileNotFoundError.
+    """
     repo = cfg["repo"]
     url = f"https://github.com/{repo}"
     market = cfg["marketplace"]
