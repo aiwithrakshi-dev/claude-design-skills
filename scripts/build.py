@@ -272,12 +272,18 @@ PLUGIN_KEYS = ("name", "title", "author", "license", "upstream", "best_for", "ca
 
 
 def config_errors():
-    """Missing plugins.json keys. --check used to pass without them, and the build then stopped with a KeyError."""
+    """Missing plugins.json keys, and a plugin listed twice. --check used to pass without the keys (the build then stopped
+    with a KeyError) and counted a duplicate as another plugin, or blamed it on "skill names repeat across plugins"."""
     errors = []
+    seen = set()
     for i, p in enumerate(CFG["plugins"], 1):
         missing = [k for k in PLUGIN_KEYS if k not in p]
         if missing:
             errors.append(f"scripts/plugins.json: plugin {p.get('name') or '#' + str(i)} has no {', '.join(missing)}")
+        name = p.get("name")
+        if name and name in seen:
+            errors.append(f"scripts/plugins.json: plugin {name} is listed more than once")
+        seen.add(name)
     return errors
 
 
