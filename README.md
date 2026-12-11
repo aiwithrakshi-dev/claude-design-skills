@@ -90,7 +90,7 @@ bash scripts/install-claude-code.sh                 # macOS, Linux, WSL
 powershell -ExecutionPolicy Bypass -File scripts\install-claude-code.ps1   # Windows
 ```
 
-Inside a Claude Code session you can do the same with `/plugin marketplace add aiwithrakshi-dev/claude-design-skills` and then `/plugin`. To install only a few with the script, name them: `bash scripts/install-claude-code.sh gsap ui-polish design-taste`.
+Inside a Claude Code session you can do the same with `/plugin marketplace add aiwithrakshi-dev/claude-design-skills` and then `/plugin`. To install only a few with the script, name them: `bash scripts/install-claude-code.sh gsap ui-polish design-taste` (`--help` lists the names).
 
 ### Option 4: copy single skills by hand
 
@@ -823,6 +823,7 @@ All 343 skills, grouped by plugin. Open a group to see every skill. Full descrip
 pip install pyyaml
 python3 scripts/build.py --check   # validate plugins.json, the install scripts and every skill, and name the files a build would rewrite; change nothing
 python3 scripts/build.py           # rebuild plugin.json files, READMEs, docs, catalog.json and dist/*.plugin
+python3 -m unittest discover -s scripts   # optional: the tests for the build's checks (scripts/test_build.py)
 claude plugin validate .           # optional: Claude Code's own marketplace check
 ```
 
@@ -836,6 +837,7 @@ docs/SKILLS.md                    every skill with its full description
 catalog.json                      the same list as data (plugin, skill, how to call it)
 scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)
 scripts/build.py                  validator and builder
+scripts/test_build.py             tests for the validator's checks (standard library only)
 scripts/readme.py                 writes this README.md (build.py runs it)
 scripts/install-claude-code.*     install all plugins into Claude Code
 ```
