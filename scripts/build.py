@@ -3,15 +3,17 @@
 
 What this does, in order:
   1. Reads scripts/plugins.json (the list of plugins, credits and sample prompts).
-  2. Writes each plugin's .claude-plugin/plugin.json, README.md and NOTICE.md.
-  3. Validates every SKILL.md (name, description length, no angle brackets).
+  2. Validates plugins.json, the plugin lists in the install scripts and every SKILL.md (name, description length,
+     no angle brackets). If anything fails it prints the problems and stops before it writes a file.
+  3. Writes each plugin's .claude-plugin/plugin.json, README.md and NOTICE.md.
   4. Builds the all-in-one bundle (website-dev-skills) from every plugin's skills.
-  5. Writes .claude-plugin/marketplace.json, catalog.json, docs/SKILLS.md and README.md.
+  5. Writes .claude-plugin/marketplace.json, catalog.json and docs/SKILLS.md.
   6. Zips every plugin and the bundle into dist/*.plugin (ready for Customize > Plugins > Upload).
+  7. Writes README.md (scripts/readme.py), which needs the dist/ files for the sizes in its download table.
 
 Usage:
   python3 scripts/build.py            # build everything
-  python3 scripts/build.py --check    # validate, and name generated files that are out of date; change nothing
+  python3 scripts/build.py --check    # steps 1-2, then name the generated files that are out of date; change nothing
 
 Needs Python 3.9+ and PyYAML (pip install pyyaml).
 """
@@ -59,6 +61,9 @@ FM_RE = re.compile(r"^---[ \t]*\r?\n(.*?)\r?\n---[ \t]*\r?\n?", re.S)
 
 
 def read_skill(path):
+    """Split a SKILL.md into (frontmatter, body). The frontmatter is None when the file has no `---` block, {} when the
+    block is empty, and whatever the YAML parsed to otherwise (validate_skill checks it is a dict). Broken YAML raises
+    yaml.YAMLError; the callers report it."""
     text = open(path, encoding="utf-8").read()
     m = FM_RE.match(text)
     if not m:
@@ -74,6 +79,9 @@ def yaml_problem(err):
 
 
 def validate_skill(plugin, folder, path):
+    """The problems with one SKILL.md as a list of messages (empty when it is fine): a name that is not lowercase
+    letters, digits and hyphens (max 64), differs from its folder or contains "anthropic" or "claude", and a description
+    that is missing, over 1024 characters or has < or >. Missing or broken frontmatter gives one message."""
     errors = []
     try:
         fm, _ = read_skill(path)
@@ -101,6 +109,9 @@ def validate_skill(plugin, folder, path):
 
 
 def skills_of(plugin_dir):
+    """The skills of one plugin, in folder order, as dicts: name (the folder name), description (whitespace collapsed),
+    manual (True when the frontmatter sets disable-model-invocation) and path to its SKILL.md. A folder without a
+    SKILL.md is not listed (left_out names it); broken frontmatter gives an empty description (validate_skill reports it)."""
     sdir = os.path.join(plugin_dir, "skills")
     if not os.path.isdir(sdir):
         return []
@@ -121,16 +132,21 @@ def skills_of(plugin_dir):
 
 
 def first_sentence(text, limit=170):
+    """The first sentence of `text` (up to the first . ! or ? that is followed by a space or the end), cut at a word
+    boundary and ended with "…" when it is longer than `limit`. For a plugin README's skill table; readme.py has the same
+    helper with a limit of 150 for the main README."""
     m = re.match(r"(.+?[.!?])(\s|$)", text)
     s = m.group(1) if m else text
     return s if len(s) <= limit else s[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
 def md_escape(text):
+    """Escape the | characters that would end a Markdown table cell early."""
     return text.replace("|", "\\|")
 
 
 def write_text(rel, text):
+    """Write `text` as UTF-8 to `rel` (a path from the repository root), making the folders it needs."""
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -223,6 +239,8 @@ def marketplace_json(total):
 
 
 def catalog_json(per_plugin, catalog, total):
+    """catalog.json: the version, the repository URL, the skill total, one summary per plugin (with its skill count from
+    `per_plugin`) and one entry per skill (`catalog`: how to call it and its description)."""
     return json.dumps({"version": VERSION, "repository": REPO_URL, "total_skills": total, "plugins": [
         {"name": p["name"], "title": p["title"], "author": p["author"], "license": p["license"], "upstream": p["upstream"], "skills": len(per_plugin[p["name"]])} for p in CFG["plugins"]
     ], "skills": catalog}, indent=1, ensure_ascii=False)
@@ -296,6 +314,9 @@ INSTALL_LISTS = {
 
 
 def install_script_errors():
+    """Problems with the plugin lists in the install scripts (INSTALL_LISTS), compared without the website-dev- prefix:
+    a list that cannot be found, a plugin from plugins.json that the script does not install, and a name the script
+    lists that plugins.json does not have."""
     want = [p["name"].removeprefix("website-dev-") for p in CFG["plugins"]]
     errors = []
     for rel, pattern in INSTALL_LISTS.items():
@@ -331,6 +352,7 @@ def left_out():
 
 
 def fail(errors):
+    """Print every validation error, one per line, and exit with status 1."""
     print("VALIDATION FAILED:")
     for e in errors:
         print("  -", e)
@@ -338,6 +360,8 @@ def fail(errors):
 
 
 def zip_dir(src, dest):
+    """Zip the folder `src` into `dest`, with paths relative to `src`. .git, node_modules, __pycache__ and .DS_Store
+    are left out."""
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for r, ds, fs in os.walk(src):
             ds[:] = [d for d in ds if d not in (".git", "node_modules", "__pycache__")]
@@ -349,6 +373,9 @@ def zip_dir(src, dest):
 
 
 def main():
+    """Validate, then (unless --check) write the plugin files, the bundle, the marketplace, catalog and SKILLS.md files,
+    the dist/ archives and README.md, in the order the module docstring lists. With --check it stops after validation and
+    the report of out-of-date files, and writes nothing."""
     config = config_errors()  # the loop below reads these keys
     if config:
         fail(config)
