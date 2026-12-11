@@ -5,14 +5,14 @@ import re
 RAW = "https://github.com/{repo}/raw/main/dist/{file}"
 
 
-def _first(text, limit=150):
+def _first(text: str, limit: int = 150) -> str:
     """First sentence of a skill description for the README tables, cut at a word boundary with "…" past `limit`."""
     m = re.match(r"(.+?[.!?])(\s|$)", text)
     s = m.group(1) if m else text
     return s if len(s) <= limit else s[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
-def write_readme(root, cfg, per_plugin, total, bundle_count):
+def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_count: int) -> None:
     """Write <root>/README.md, every line of it, so a hand edit to README.md is lost on the next build.
 
     root          repository root.
@@ -278,4 +278,5 @@ def write_readme(root, cfg, per_plugin, total, bundle_count):
     a("")
     a("Made in Karnataka by **Rakshith** · Founder, MyDesignNexus · Instagram: [@AIwithRakshith (Kannada)](https://www.instagram.com/aiwithrakshi) · [@aiwithrakshi.global](https://www.instagram.com/aiwithrakshi.global) · [@mydesignnexus.in](https://www.instagram.com/mydesignnexus.in)")
     a("")
-    open(os.path.join(root, "README.md"), "w", encoding="utf-8").write("\n".join(L))
+    with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as out:
+        out.write("\n".join(L))
