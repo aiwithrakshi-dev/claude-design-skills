@@ -2,10 +2,21 @@
 # Install website-dev-skills into Claude Code (macOS / Linux / WSL).
 #   bash scripts/install-claude-code.sh          -> installs every plugin (the ALL list below)
 #   bash scripts/install-claude-code.sh gsap ui-polish   -> installs only those
+#   bash scripts/install-claude-code.sh --help   -> prints the usage and the plugin names
 set -euo pipefail
 REPO="aiwithrakshi-dev/claude-design-skills"
 MARKET="aiwithrakshi"
 ALL="design-taste emil-motion gsap framer-motion motion-design ui-polish interface-guidelines ux-product oil-ui stageshow dimensional-drawing frontend-slides mengto-collection 21st shadcn-mcp"
+
+usage() {
+  echo "Usage: bash scripts/install-claude-code.sh [plugin ...]   (no names installs all)"
+  echo "Plugins: $ALL"
+}
+
+# --help works without Claude Code installed (and is not mistaken for a plugin name below).
+for a in "$@"; do
+  case "$a" in -h|--help) usage; exit 0 ;; esac
+done
 
 if ! command -v claude >/dev/null 2>&1; then
   echo "Claude Code is not installed. Install it first: https://code.claude.com/docs" >&2
@@ -14,14 +25,13 @@ fi
 
 # Accept "gsap" as well as the full name "website-dev-gsap", and check every name before anything is installed.
 PICK=""
-for p in ${*:-$ALL}; do
-  p="${p#website-dev-}"
+for given in ${*:-$ALL}; do
+  p="${given#website-dev-}"
   case " $ALL " in
     *" $p "*) PICK="$PICK $p" ;;
     *)
-      echo "Unknown plugin: $p" >&2
-      echo "Usage: bash scripts/install-claude-code.sh [plugin ...]   (no names installs all)" >&2
-      echo "Plugins: $ALL" >&2
+      echo "Unknown plugin: $given" >&2   # as typed, not with website-dev- cut off
+      usage >&2
       exit 1 ;;
   esac
 done
