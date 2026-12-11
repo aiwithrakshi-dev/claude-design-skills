@@ -8,8 +8,13 @@ Scripts only: no skill or plugin changed, and the files in `dist/` are still the
   every name before it installs anything.
 - `install-claude-code.sh` says which step failed (the marketplace, or the plugin it was installing) and exits 1,
   instead of ending on the claude command's own error with no hint of how far it got.
+- `install-claude-code.sh --help` (or `-h`) prints the usage and the plugin names and exits 0, instead of failing with
+  "Unknown plugin: --help" (or, without Claude Code installed, with "Claude Code is not installed"). An unknown name is
+  reported as typed, so `website-dev-nope` is no longer shown as `nope`.
 - `build.py --help` prints the usage, and an unknown argument (such as a mistyped `--chek`) stops with an error instead
   of running a full rebuild.
+- `build.py --help` lists the build steps in the order they run: it validates everything and stops on a problem before
+  it writes any file (it listed the validation after the plugin files were written).
 - `build.py` reports a `SKILL.md` with broken YAML frontmatter as a validation error naming the plugin, the skill, the
   line and the column, instead of stopping with a traceback.
 - `build.py --check` reports a plugin in `scripts/plugins.json` that lacks a key the build reads (such as `category` or
