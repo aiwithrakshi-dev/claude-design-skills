@@ -1,0 +1,131 @@
+"""Tests for scripts/readme.py: the one-sentence summaries in the skill tables and the README.md that write_readme() writes.
+
+Run from the repository root:
+
+    python3 -m unittest discover -s scripts -p "test_*.py"
+
+Every test builds a small made-up configuration in a temporary folder (with empty files standing in for dist/*.plugin);
+nothing in the repository is written or rebuilt, and nothing needs PyYAML or the real plugins.
+"""
+import os
+import re
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from readme import _first, write_readme  # noqa: E402
+
+CFG = {
+    "repo": "someone/some-repo", "marketplace": "mk", "bundle": "all-in-one",
+    "plugins": [
+        {"name": "p-one", "title": "One", "author": "Ann", "best_for": "Pages.", "upstream": "ann/one", "license": "MIT",
+         "samples": ["Build a page."]},
+        {"name": "p-mcp", "title": "Connector", "author": "Bo", "best_for": "Components.", "upstream": "bo/two + something", "license": "ISC",
+         "samples": ["Add a button."], "note": "Needs Node 18."},
+    ],
+}
+PER_PLUGIN = {
+    "p-one": [{"name": "alpha", "description": "Does alpha. More detail follows.", "manual": False},
+              {"name": "beta", "description": "Pick one | or the other.", "manual": True}],
+    "p-mcp": [],
+}
+
+
+class First(unittest.TestCase):
+    def test_stops_at_the_first_sentence_end(self):
+        self.assertEqual(_first("Builds pages. Then more."), "Builds pages.")
+        self.assertEqual(_first("Is it fast? Yes."), "Is it fast?")
+        self.assertEqual(_first("Stop! Go."), "Stop!")
+
+    def test_a_full_stop_inside_a_word_does_not_end_it(self):
+        self.assertEqual(_first("Use v2.5 now. Later."), "Use v2.5 now.")
+
+    def test_without_a_sentence_end_the_whole_text_is_used(self):
+        self.assertEqual(_first("no terminator here"), "no terminator here")
+
+    def test_a_long_sentence_is_cut_at_a_word_and_ends_with_an_ellipsis(self):
+        out = _first("word " * 60 + "end.", limit=30)
+        self.assertEqual(out, "word word word word word…")   # 25 characters: the cut leaves room for the "…" and keeps whole words
+        self.assertLessEqual(len(out), 30)
+
+    def test_a_sentence_exactly_at_the_limit_is_kept(self):
+        s = "a" * 29 + "."
+        self.assertEqual(_first(s, limit=30), s)
+
+
+class WriteReadme(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        os.makedirs(os.path.join(self.root, "dist"))
+        for f in ("all-in-one.plugin", "p-one.plugin", "p-mcp.plugin"):
+            open(os.path.join(self.root, "dist", f), "wb").close()
+
+    def build(self, cfg=CFG, per_plugin=PER_PLUGIN, total=2, bundle_count=2):
+        write_readme(self.root, cfg, per_plugin, total, bundle_count)
+        with open(os.path.join(self.root, "README.md"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_it_writes_readme_md_in_the_root_as_utf_8(self):
+        text = self.build()
+        self.assertTrue(text.startswith("# website-dev-skills\n"))
+        self.assertIn("·", text)   # the page has non-ASCII text, so the bytes below prove the encoding
+        with open(os.path.join(self.root, "README.md"), "rb") as f:
+            self.assertEqual(f.read(), text.encode("utf-8"))
+
+    def test_the_totals_come_from_the_arguments(self):
+        text = self.build(total=7, bundle_count=6)
+        self.assertIn("**7 open-source skills", text)
+        self.assertIn("(6 skills in one plugin)", text)
+        self.assertIn("All 7 skills, grouped by plugin", text)
+
+    def test_the_download_table_has_the_bundle_row_and_one_row_per_plugin(self):
+        text = self.build()
+        self.assertIn("| **all-in-one** (all-in-one) | 2 |", text)
+        self.assertIn("| [`p-one`](plugins/p-one) | 2 | Ann | Pages. |", text)
+        self.assertIn("raw/main/dist/p-one.plugin", text)
+
+    def test_a_plugin_without_skills_shows_mcp_and_gets_no_skill_table(self):
+        text = self.build()
+        self.assertIn("| [`p-mcp`](plugins/p-mcp) | MCP | Bo |", text)
+        self.assertIn("<summary><b>p-one</b> · 2 skills · by Ann</summary>", text)
+        self.assertNotIn("<b>p-mcp</b>", text)
+
+    def test_a_single_skill_is_not_pluralised(self):
+        per = {"p-one": PER_PLUGIN["p-one"][:1], "p-mcp": []}
+        self.assertIn("· 1 skill ·", self.build(per_plugin=per))
+
+    def test_manual_skills_are_tagged_and_pipes_cannot_break_the_table(self):
+        text = self.build()
+        self.assertIn("| `alpha` | Does alpha. |", text)
+        self.assertIn("| `beta` | Pick one / or the other. *(run by name)* |", text)
+
+    def test_a_plugin_note_is_listed_under_requirements(self):
+        self.assertIn("- **p-mcp:** Needs Node 18.", self.build())
+
+    def test_upstream_names_with_a_slash_become_links_and_others_stay_text(self):
+        text = self.build()
+        self.assertIn("[ann/one](https://github.com/ann/one)", text)
+        self.assertIn("[bo/two](https://github.com/bo/two)", text)
+
+    def test_every_contents_link_points_at_a_heading_of_the_page(self):
+        text = self.build()
+        anchors = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^## (.+)$", text, re.M)}
+        links = re.findall(r"^- \[[^\]]+\]\(#([^)]+)\)$", text, re.M)
+        self.assertEqual(len(links), 10)
+        self.assertEqual([a for a in links if a not in anchors], [])
+
+    def test_the_bundle_file_must_exist_because_its_size_is_in_the_download_table(self):
+        os.remove(os.path.join(self.root, "dist", "all-in-one.plugin"))
+        with self.assertRaises(FileNotFoundError):
+            self.build()
+
+    def test_the_single_plugin_files_are_only_linked_not_read(self):
+        os.remove(os.path.join(self.root, "dist", "p-one.plugin"))
+        self.assertIn("raw/main/dist/p-one.plugin", self.build())
+
+
+if __name__ == "__main__":
+    unittest.main()
