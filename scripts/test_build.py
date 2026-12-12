@@ -9,7 +9,6 @@ import os
 import sys
 import tempfile
 import unittest
-import warnings
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,15 +26,6 @@ def skill_md(name="my-skill", description="Does a thing."):
 
 
 FULL_PLUGIN = {k: "x" for k in build.PLUGIN_KEYS}
-
-
-def setUpModule():
-    # build.read_skill() leaves each SKILL.md for the garbage collector to close, and unittest prints a ResourceWarning
-    # for every call. Hidden for this module only, until build.py closes its files.
-    ctx = warnings.catch_warnings()
-    ctx.__enter__()
-    unittest.addModuleCleanup(ctx.__exit__, None, None, None)
-    warnings.simplefilter("ignore", ResourceWarning)
 
 
 class TextHelpers(unittest.TestCase):
@@ -203,6 +193,14 @@ class InstallScriptErrors(unittest.TestCase):
             write(os.path.join(tmp, "scripts", "install-claude-code.ps1"), '$All = @("gsap","21st")\n')
             self.assertEqual(build.install_script_errors(),
                              ["scripts/install-claude-code.sh: its list of plugin names was not found"])
+
+    def test_an_unreadable_script_is_reported_not_raised(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
+                mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
+            write(os.path.join(tmp, "scripts", "install-claude-code.ps1"), '$All = @("gsap","21st")\n')
+            errors = build.install_script_errors()
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith("scripts/install-claude-code.sh: cannot be read ("), errors)
 
     def test_the_real_install_scripts_match_plugins_json(self):
         self.assertEqual(build.install_script_errors(), [])
