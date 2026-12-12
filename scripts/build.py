@@ -64,7 +64,8 @@ def read_skill(path):
     """Split a SKILL.md into (frontmatter, body). The frontmatter is None when the file has no `---` block, {} when the
     block is empty, and whatever the YAML parsed to otherwise (validate_skill checks it is a dict). Broken YAML raises
     yaml.YAMLError; the callers report it."""
-    text = open(path, encoding="utf-8").read()
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
     m = FM_RE.match(text)
     if not m:
         return None, text
@@ -315,13 +316,17 @@ INSTALL_LISTS = {
 
 def install_script_errors():
     """Problems with the plugin lists in the install scripts (INSTALL_LISTS), compared without the website-dev- prefix:
-    a list that cannot be found, a plugin from plugins.json that the script does not install, and a name the script
-    lists that plugins.json does not have."""
+    a script that cannot be read, a list that cannot be found, a plugin from plugins.json that the script does not
+    install, and a name the script lists that plugins.json does not have."""
     want = [p["name"].removeprefix("website-dev-") for p in CFG["plugins"]]
     errors = []
     for rel, pattern in INSTALL_LISTS.items():
-        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
-            m = re.search(pattern, f.read(), re.M)
+        try:
+            with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+                m = re.search(pattern, f.read(), re.M)
+        except OSError as e:
+            errors.append(f"{rel}: cannot be read ({e.strerror or e})")
+            continue
         if not m:
             errors.append(f"{rel}: its list of plugin names was not found")
             continue
@@ -439,7 +444,7 @@ def main():
     shutil.copy(os.path.join(ROOT, "LICENSE"), os.path.join(bdir, "LICENSE"))
     shutil.copy(os.path.join(ROOT, "THIRD_PARTY_NOTICES.md"), os.path.join(bdir, "THIRD_PARTY_NOTICES.md"))
     bundle_count = len(os.listdir(os.path.join(bdir, "skills")))
-    json.dump({
+    bundle_manifest = {
         "name": BUNDLE,
         "version": VERSION,
         "description": f"All-in-one website development pack: {bundle_count} skills for design taste, UI polish, UX, animation (GSAP, Framer Motion, Emil Kowalski), 3D/WebGL effects, components (21st.dev) and presentations. Packaged by {CFG['packager']}. Each skill keeps its original author's license (see licenses/).",
@@ -448,9 +453,11 @@ def main():
         "repository": REPO_URL,
         "license": "MIT",
         "keywords": ["website", "frontend", "design", "ui", "ux", "animation", "gsap", "framer-motion", "threejs"],
-    }, open(os.path.join(bdir, ".claude-plugin", "plugin.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-    open(os.path.join(bdir, "README.md"), "w", encoding="utf-8").write(
-        f"# {BUNDLE}\n\nAll {bundle_count} skills from {REPO_URL} in one plugin. Every skill keeps its original author's license; see `licenses/` and `THIRD_PARTY_NOTICES.md`.\n")
+    }
+    with open(os.path.join(bdir, ".claude-plugin", "plugin.json"), "w", encoding="utf-8") as f:
+        json.dump(bundle_manifest, f, indent=2, ensure_ascii=False)
+    with open(os.path.join(bdir, "README.md"), "w", encoding="utf-8") as f:
+        f.write(f"# {BUNDLE}\n\nAll {bundle_count} skills from {REPO_URL} in one plugin. Every skill keeps its original author's license; see `licenses/` and `THIRD_PARTY_NOTICES.md`.\n")
 
     for rel in (".claude-plugin/marketplace.json", "catalog.json", "docs/SKILLS.md"):
         write_text(rel, files[rel])

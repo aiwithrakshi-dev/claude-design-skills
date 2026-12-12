@@ -31,6 +31,7 @@ Scripts only: no skill or plugin changed, and the files in `dist/` are still the
 - `build.py` names the folders under `plugins/` that it skips: a plugin folder that `scripts/plugins.json` does not list
   (never built, put in the marketplace or installed), and a folder in a plugin's `skills/` without a `SKILL.md` (not
   validated, not loaded by Claude and not copied into the bundle). It reports them without failing.
+- `build.py --check` names an install script that is missing or unreadable (`scripts/install-claude-code.ps1: cannot be read (No such file or directory)`), instead of ending in a `FileNotFoundError` traceback.
 
 ## 1.0.0 (2026-11-26)
 
