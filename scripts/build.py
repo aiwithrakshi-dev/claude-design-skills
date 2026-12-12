@@ -9,7 +9,7 @@ What this does, in order:
   4. Builds the all-in-one bundle (website-dev-skills) from every plugin's skills.
   5. Writes .claude-plugin/marketplace.json, catalog.json and docs/SKILLS.md.
   6. Zips every plugin and the bundle into dist/*.plugin (ready for Customize > Plugins > Upload).
-  7. Writes README.md (scripts/readme.py), which needs the dist/ files for the sizes in its download table.
+  7. Writes README.md (scripts/readme.py), which needs dist/<bundle>.plugin for the size in its download table.
 
 Usage:
   python3 scripts/build.py            # build everything
