@@ -20,8 +20,8 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     per_plugin    {plugin name: [skill dicts from build.skills_of]}.
     total         number of skills across all plugins; bundle_count is the number in the all-in-one bundle.
 
-    The download table shows the size of each dist/*.plugin file, so build.py calls this after it has zipped them;
-    without them os.path.getsize raises FileNotFoundError.
+    The download table shows the size of the all-in-one bundle's dist/<bundle>.plugin, so build.py calls this after it has
+    zipped it; without that file os.path.getsize raises FileNotFoundError. The single plugins' files are only linked.
     """
     repo = cfg["repo"]
     url = f"https://github.com/{repo}"
