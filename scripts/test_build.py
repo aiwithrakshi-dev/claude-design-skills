@@ -1,14 +1,16 @@
-"""Tests for the pure helpers in scripts/build.py: skill validation, plugins.json checks, the install-script list check
-and the text helpers. Run from the repository root:
+"""Tests for the pure helpers in scripts/build.py: skill validation, plugins.json loading and checks, the install-script
+list check, the text helpers, the generated plugin files, marketplace and catalog, and zip_dir. Run from the repository root:
 
     python3 -m unittest discover -s scripts -p "test_*.py"
 
 Every test works in a temporary folder or on values it passes in; nothing in the repository is written or rebuilt.
 """
+import json
 import os
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -226,6 +228,162 @@ class FolderChecks(unittest.TestCase):
             write(os.path.join(tmp, "changed.json"), '{"old": true}')
             stale = build.out_of_date({"same.json": "{}", "changed.json": "{}", "missing.json": "{}"})
         self.assertEqual(stale, ["changed.json", "missing.json"])
+
+
+class LoadConfig(unittest.TestCase):
+    def load(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "plugins.json")
+            write(path, text)
+            return build.load_config(path)
+
+    def test_a_complete_file_is_returned_as_it_is(self):
+        text = '{"repo": "o/r", "marketplace": "m", "bundle": "b", "version": "1.0.0", "packager": "p", "plugins": []}'
+        self.assertEqual(self.load(text)["repo"], "o/r")
+
+    def test_invalid_json_stops_with_a_message_that_names_the_file(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.load('{"repo": ')
+        self.assertTrue(str(stop.exception).startswith("scripts/plugins.json is not valid JSON: "))
+
+    def test_missing_keys_are_all_named_in_one_message(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.load('{"repo": "o/r", "marketplace": "m", "bundle": "b", "plugins": []}')
+        self.assertEqual(str(stop.exception), "scripts/plugins.json has no version, packager")
+
+
+FAKE_PLUGINS = [
+    dict(FULL_PLUGIN, name="website-dev-one", title="One", author="Ann", license="MIT (see file)", upstream="ann/one + bob/two",
+         best_for="Pages.", category="Motion", samples=["Try A.", "Try B."]),
+    dict(FULL_PLUGIN, name="website-dev-two", title="Two", author="Bob", license="ISC", upstream="no slash here",
+         best_for="Tools.", category="MCP", samples=["Try C."]),
+]
+FAKE_SKILLS = [
+    {"name": "alpha", "description": "Does a | b. More text.", "manual": False, "path": "unused"},
+    {"name": "beta", "description": "Only by name.", "manual": True, "path": "unused"},
+]
+
+
+def with_fake_config(test):
+    """Run `test` against a two-plugin plugins.json with a made-up repository, so no expected text depends on the real file."""
+    patch = mock.patch.multiple(
+        build, CFG={"packager": "Pack Er", "plugins": FAKE_PLUGINS}, REPO="o/r", REPO_URL="https://github.com/o/r",
+        MARKET="mk", BUNDLE="bundle-x", VERSION="9.9.9")
+
+    def wrapper(self):
+        with patch:
+            test(self)
+    return wrapper
+
+
+class PluginMeta(unittest.TestCase):
+    @with_fake_config
+    def test_writes_the_manifest_readme_and_notice_under_the_plugin_folder(self):
+        files = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)
+        self.assertEqual(sorted(files), ["plugins/website-dev-one/.claude-plugin/plugin.json",
+                                         "plugins/website-dev-one/NOTICE.md", "plugins/website-dev-one/README.md"])
+
+    @with_fake_config
+    def test_the_manifest_takes_the_licence_name_before_the_first_space(self):
+        manifest = json.loads(build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/.claude-plugin/plugin.json"])
+        self.assertEqual(manifest["license"], "MIT")
+        self.assertEqual(manifest["version"], "9.9.9")
+        self.assertEqual(manifest["keywords"][-1], "motion")
+        self.assertEqual(manifest["description"],
+                         "One: 2 skills by Ann (MIT). Pages. Packaged by Pack Er in website-dev-skills.")
+
+    @with_fake_config
+    def test_the_skill_count_is_singular_for_one_and_a_connector_for_none(self):
+        def readme_line(skills):
+            return build.plugin_meta(FAKE_PLUGINS[0], skills)["plugins/website-dev-one/README.md"].splitlines()[2]
+        self.assertIn(" · 1 skill · ", readme_line(FAKE_SKILLS[:1]))
+        self.assertIn(" · 2 skills · ", readme_line(FAKE_SKILLS))
+        self.assertIn(" · MCP connector · ", readme_line([]))
+
+    @with_fake_config
+    def test_the_readme_lists_each_skill_with_an_escaped_first_sentence_and_marks_manual_ones(self):
+        readme = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
+        self.assertIn("| `alpha` | Does a \\| b. |", readme)
+        self.assertIn("| `beta` | Only by name. *(run it by name, e.g. `/beta`)* |", readme)
+
+    @with_fake_config
+    def test_a_plugin_without_skills_has_no_skill_table(self):
+        readme = build.plugin_meta(FAKE_PLUGINS[1], [])["plugins/website-dev-two/README.md"]
+        self.assertNotIn("## Skills in this plugin", readme)
+        self.assertIn("## Try these prompts", readme)
+
+    @with_fake_config
+    def test_upstream_repositories_become_links_and_other_text_is_kept(self):
+        one = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
+        self.assertIn("[ann/one](https://github.com/ann/one) + [bob/two](https://github.com/bob/two)", one)
+        two = build.plugin_meta(FAKE_PLUGINS[1], [])["plugins/website-dev-two/README.md"]
+        self.assertIn("- **Original source:** no slash here", two)
+
+    @with_fake_config
+    def test_an_optional_note_is_shown_before_the_prompts(self):
+        plain = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
+        self.assertNotIn("Before you use it", plain)
+        noted = build.plugin_meta(dict(FAKE_PLUGINS[0], note="Needs a key."), FAKE_SKILLS)["plugins/website-dev-one/README.md"]
+        self.assertLess(noted.index("> **Before you use it:** Needs a key."), noted.index("## Try these prompts"))
+
+    @with_fake_config
+    def test_two_plugins_get_an_extra_line_in_their_notice(self):
+        def notice(name):
+            return build.plugin_meta(dict(FAKE_PLUGINS[0], name=name), [])[f"plugins/{name}/NOTICE.md"]
+        self.assertIn("Demo pages, demo videos", notice("website-dev-mengto-collection"))
+        self.assertIn("`command.md` was turned into a skill", notice("website-dev-interface-guidelines"))
+        self.assertNotIn("Demo pages", notice("website-dev-one"))
+        self.assertNotIn("command.md", notice("website-dev-one"))
+
+
+class GeneratedFiles(unittest.TestCase):
+    PER_PLUGIN = {"website-dev-one": FAKE_SKILLS, "website-dev-two": []}
+    CATALOG = [{"plugin": "website-dev-one", "skill": "alpha"}]
+
+    @with_fake_config
+    def test_marketplace_lists_every_plugin_and_the_skill_total(self):
+        market = json.loads(build.marketplace_json(343))
+        self.assertEqual(market["name"], "mk")
+        self.assertIn("343 open-source skills", market["description"])
+        self.assertEqual([(p["name"], p["source"], p["category"]) for p in market["plugins"]],
+                         [("website-dev-one", "./plugins/website-dev-one", "Motion"), ("website-dev-two", "./plugins/website-dev-two", "MCP")])
+
+    @with_fake_config
+    def test_catalog_counts_the_skills_of_each_plugin(self):
+        catalog = json.loads(build.catalog_json(self.PER_PLUGIN, self.CATALOG, 2))
+        self.assertEqual((catalog["version"], catalog["repository"], catalog["total_skills"]), ("9.9.9", "https://github.com/o/r", 2))
+        self.assertEqual([(p["name"], p["skills"]) for p in catalog["plugins"]], [("website-dev-one", 2), ("website-dev-two", 0)])
+        self.assertEqual(catalog["skills"], self.CATALOG)
+
+    @with_fake_config
+    def test_skills_doc_skips_plugins_without_skills_and_marks_manual_ones(self):
+        doc = build.skills_doc(self.PER_PLUGIN, 2)
+        self.assertTrue(doc.startswith("# Full skill catalog (2 skills)"))
+        self.assertIn("## website-dev-one (2)", doc)
+        self.assertNotIn("website-dev-two", doc)
+        self.assertIn("- **`beta`** (run by name only): Only by name.", doc)
+        self.assertIn("- **`alpha`**: Does a | b. More text.", doc)  # the full description, not escaped, not cut
+
+    @with_fake_config
+    def test_generated_files_covers_every_plugin_and_the_three_shared_files(self):
+        files = build.generated_files(self.PER_PLUGIN, self.CATALOG, 2)
+        self.assertEqual(len(files), 3 * len(FAKE_PLUGINS) + 3)
+        for shared in (".claude-plugin/marketplace.json", "catalog.json", "docs/SKILLS.md"):
+            self.assertIn(shared, files)
+        self.assertNotIn("README.md", files)  # the main README needs dist/, so readme.py writes it
+
+
+class ZipDir(unittest.TestCase):
+    def test_paths_are_relative_and_junk_folders_and_files_are_left_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "plugin")
+            for rel in ("LICENSE", "skills/a/SKILL.md", ".git/config", "node_modules/m/index.js", "skills/a/__pycache__/x.pyc", ".DS_Store", "skills/a/.DS_Store"):
+                write(os.path.join(src, rel), "x")
+            dest = os.path.join(tmp, "out.plugin")
+            build.zip_dir(src, dest)
+            with zipfile.ZipFile(dest) as z:
+                names = sorted(z.namelist())
+        self.assertEqual(names, ["LICENSE", os.path.join("skills", "a", "SKILL.md")])
 
 
 if __name__ == "__main__":
