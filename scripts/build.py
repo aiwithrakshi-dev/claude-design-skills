@@ -17,12 +17,15 @@ Usage:
 
 Needs Python 3.9+ and PyYAML (pip install pyyaml).
 """
+from __future__ import annotations
+
 import json
 import os
 import re
 import shutil
 import sys
 import zipfile
+from typing import Any, NoReturn
 
 try:
     import yaml
@@ -31,8 +34,12 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# One skill as skills_of returns it: name, description, manual and path. The per-plugin lists of them are keyed by plugin name.
+Skill = dict[str, Any]
+PerPlugin = dict[str, list[Skill]]
 
-def load_config(path):
+
+def load_config(path: str) -> dict[str, Any]:
     """scripts/plugins.json. A typo in it used to end in a JSON or KeyError traceback that did not name the file."""
     try:
         with open(path, encoding="utf-8") as f:
@@ -60,7 +67,7 @@ NAME_RE = re.compile(r"^[a-z0-9-]{1,64}$")
 FM_RE = re.compile(r"^---[ \t]*\r?\n(.*?)\r?\n---[ \t]*\r?\n?", re.S)
 
 
-def read_skill(path):
+def read_skill(path: str) -> tuple[Any, str]:
     """Split a SKILL.md into (frontmatter, body). The frontmatter is None when the file has no `---` block, {} when the
     block is empty, and whatever the YAML parsed to otherwise (validate_skill checks it is a dict). Broken YAML raises
     yaml.YAMLError; the callers report it."""
@@ -72,14 +79,14 @@ def read_skill(path):
     return yaml.safe_load(m.group(1)) or {}, text[m.end():]
 
 
-def yaml_problem(err):
+def yaml_problem(err: Exception) -> str:
     """One line for a YAML error: what is wrong and where in SKILL.md (the frontmatter starts on line 2)."""
     mark = getattr(err, "problem_mark", None)
     where = f" (line {mark.line + 2}, column {mark.column + 1})" if mark else ""
     return f"{getattr(err, 'problem', None) or err}{where}"
 
 
-def validate_skill(plugin, folder, path):
+def validate_skill(plugin: str, folder: str, path: str) -> list[str]:
     """The problems with one SKILL.md as a list of messages (empty when it is fine): a name that is not lowercase
     letters, digits and hyphens (max 64), differs from its folder or contains "anthropic" or "claude", and a description
     that is missing, over 1024 characters or has < or >. Missing or broken frontmatter gives one message."""
@@ -109,7 +116,7 @@ def validate_skill(plugin, folder, path):
     return errors
 
 
-def skills_of(plugin_dir):
+def skills_of(plugin_dir: str) -> list[Skill]:
     """The skills of one plugin, in folder order, as dicts: name (the folder name), description (whitespace collapsed),
     manual (True when the frontmatter sets disable-model-invocation) and path to its SKILL.md. A folder without a
     SKILL.md is not listed (left_out names it); broken frontmatter gives an empty description (validate_skill reports it)."""
@@ -132,7 +139,7 @@ def skills_of(plugin_dir):
     return out
 
 
-def first_sentence(text, limit=170):
+def first_sentence(text: str, limit: int = 170) -> str:
     """The first sentence of `text` (up to the first . ! or ? that is followed by a space or the end), cut at a word
     boundary and ended with "…" when it is longer than `limit`. For a plugin README's skill table; readme.py has the same
     helper with a limit of 150 for the main README."""
@@ -141,12 +148,12 @@ def first_sentence(text, limit=170):
     return s if len(s) <= limit else s[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
-def md_escape(text):
+def md_escape(text: str) -> str:
     """Escape the | characters that would end a Markdown table cell early."""
     return text.replace("|", "\\|")
 
 
-def write_text(rel, text):
+def write_text(rel: str, text: str) -> None:
     """Write `text` as UTF-8 to `rel` (a path from the repository root), making the folders it needs."""
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -154,7 +161,7 @@ def write_text(rel, text):
         f.write(text)
 
 
-def plugin_meta(p, skills):
+def plugin_meta(p: dict[str, Any], skills: list[Skill]) -> dict[str, str]:
     """plugins/<name>/.claude-plugin/plugin.json, README.md and NOTICE.md, as {path from the repo root: text}."""
     rel = f"plugins/{p['name']}"
     count = len(skills)
@@ -225,7 +232,7 @@ def plugin_meta(p, skills):
     }
 
 
-def marketplace_json(total):
+def marketplace_json(total: int) -> str:
     """.claude-plugin/marketplace.json (Claude Code and Customize > Plugins > Add marketplace)."""
     market = {
         "name": MARKET,
@@ -239,7 +246,7 @@ def marketplace_json(total):
     return json.dumps(market, indent=2, ensure_ascii=False)
 
 
-def catalog_json(per_plugin, catalog, total):
+def catalog_json(per_plugin: PerPlugin, catalog: list[dict[str, Any]], total: int) -> str:
     """catalog.json: the version, the repository URL, the skill total, one summary per plugin (with its skill count from
     `per_plugin`) and one entry per skill (`catalog`: how to call it and its description)."""
     return json.dumps({"version": VERSION, "repository": REPO_URL, "total_skills": total, "plugins": [
@@ -247,7 +254,7 @@ def catalog_json(per_plugin, catalog, total):
     ], "skills": catalog}, indent=1, ensure_ascii=False)
 
 
-def skills_doc(per_plugin, total):
+def skills_doc(per_plugin: PerPlugin, total: int) -> str:
     """docs/SKILLS.md: full catalog with full descriptions."""
     doc = [f"# Full skill catalog ({total} skills)", "", "Every skill in website-dev-skills, grouped by plugin, with its full description.", "Call a skill by name, for example `/website-dev-gsap:gsap-scrolltrigger`, or just describe the task and Claude picks the right one.", ""]
     for p in CFG["plugins"]:
@@ -261,7 +268,7 @@ def skills_doc(per_plugin, total):
     return "\n".join(doc)
 
 
-def generated_files(per_plugin, catalog, total):
+def generated_files(per_plugin: PerPlugin, catalog: list[dict[str, Any]], total: int) -> dict[str, str]:
     """Every file the build writes from scripts/plugins.json and the skills, except README.md (it needs dist/) and dist/."""
     files = {}
     for p in CFG["plugins"]:
@@ -272,7 +279,7 @@ def generated_files(per_plugin, catalog, total):
     return files
 
 
-def out_of_date(files):
+def out_of_date(files: dict[str, str]) -> list[str]:
     """The generated files that differ from what the next build would write (for --check; it does not fail on them)."""
     stale = []
     for rel, text in files.items():
@@ -290,7 +297,7 @@ def out_of_date(files):
 PLUGIN_KEYS = ("name", "title", "author", "license", "upstream", "best_for", "category", "samples")
 
 
-def config_errors():
+def config_errors() -> list[str]:
     """Missing plugins.json keys, and a plugin listed twice. --check used to pass without the keys (the build then stopped
     with a KeyError) and counted a duplicate as another plugin, or blamed it on "skill names repeat across plugins"."""
     errors = []
@@ -314,7 +321,7 @@ INSTALL_LISTS = {
 }
 
 
-def install_script_errors():
+def install_script_errors() -> list[str]:
     """Problems with the plugin lists in the install scripts (INSTALL_LISTS), compared without the website-dev- prefix:
     a script that cannot be read, a list that cannot be found, a plugin from plugins.json that the script does not
     install, and a name the script lists that plugins.json does not have."""
@@ -340,7 +347,7 @@ def install_script_errors():
     return errors
 
 
-def left_out():
+def left_out() -> tuple[list[str], list[str]]:
     """Folders under plugins/ that the build skips without a word: a plugin folder scripts/plugins.json does not list is
     never built, put in the marketplace or installed, and a folder in skills/ without a SKILL.md is not validated, not
     a skill Claude can load, and not copied into the bundle (though it still ships in its plugin's .plugin file)."""
@@ -356,7 +363,7 @@ def left_out():
     return unlisted, no_skill
 
 
-def fail(errors):
+def fail(errors: list[str]) -> NoReturn:
     """Print every validation error, one per line, and exit with status 1."""
     print("VALIDATION FAILED:")
     for e in errors:
@@ -364,7 +371,7 @@ def fail(errors):
     sys.exit(1)
 
 
-def zip_dir(src, dest):
+def zip_dir(src: str, dest: str) -> None:
     """Zip the folder `src` into `dest`, with paths relative to `src`. .git, node_modules, __pycache__ and .DS_Store
     are left out."""
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -377,7 +384,7 @@ def zip_dir(src, dest):
                 z.write(full, os.path.relpath(full, src))
 
 
-def main():
+def main() -> None:
     """Validate, then (unless --check) write the plugin files, the bundle, the marketplace, catalog and SKILLS.md files,
     the dist/ archives and README.md, in the order the module docstring lists. With --check it stops after validation and
     the report of out-of-date files, and writes nothing."""
