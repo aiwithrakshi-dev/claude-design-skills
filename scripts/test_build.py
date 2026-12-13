@@ -7,6 +7,7 @@ Every test works in a temporary folder or on values it passes in; nothing in the
 """
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -162,6 +163,17 @@ class ConfigErrors(unittest.TestCase):
 
     def test_the_real_plugins_json_is_clean(self):
         self.assertEqual(build.config_errors(), [])
+
+    def test_a_skill_count_typed_into_a_title_matches_the_plugin_folder(self):
+        # "Meng To Collection (223 skills)" is typed by hand in plugins.json, so it goes stale when a skill is added or removed.
+        checked = 0
+        for p in build.CFG["plugins"]:
+            m = re.search(r"\b(\d+) skills\b", p["title"])
+            if m:
+                checked += 1
+                real = len(build.skills_of(os.path.join(build.ROOT, "plugins", p["name"])))
+                self.assertEqual(int(m.group(1)), real, f"{p['name']}: the title says {m.group(1)} skills, the folder has {real}")
+        self.assertGreater(checked, 0, "no plugin title quotes a skill count any more: this test can be removed")
 
 
 class InstallScriptErrors(unittest.TestCase):
