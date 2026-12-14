@@ -5,6 +5,7 @@ list check, the text helpers, the generated plugin files, marketplace and catalo
 
 Every test works in a temporary folder or on values it passes in; nothing in the repository is written or rebuilt.
 """
+import io
 import json
 import os
 import re
@@ -115,6 +116,68 @@ class ValidateSkill(unittest.TestCase):
         errors = self.problems("---\nname: my-skill\n\tdescription: x\n---\nBody.\n")
         self.assertEqual(len(errors), 1)
         self.assertTrue(errors[0].endswith("(line 3, column 1)"), errors[0])
+
+
+class ReadSkill(unittest.TestCase):
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "SKILL.md")
+            with open(path, "w", encoding="utf-8", newline="") as f:  # newline="" keeps \r\n as typed
+                f.write(text)
+            return build.read_skill(path)
+
+    def test_the_frontmatter_is_the_parsed_block_and_the_body_is_what_follows_it(self):
+        self.assertEqual(self.read("---\nname: a\ndescription: B.\n---\nBody line.\n"),
+                         ({"name": "a", "description": "B."}, "Body line.\n"))
+
+    def test_a_file_without_a_block_has_no_frontmatter_and_keeps_all_its_text(self):
+        self.assertEqual(self.read("Just text.\n"), (None, "Just text.\n"))
+        self.assertEqual(self.read("Intro\n---\nname: a\n---\nB\n"), (None, "Intro\n---\nname: a\n---\nB\n"))  # must open the file
+
+    def test_a_blank_block_is_an_empty_mapping_not_none(self):
+        self.assertEqual(self.read("---\n\n---\nBody\n"), ({}, "Body\n"))
+
+    def test_a_dashed_line_in_the_body_does_not_end_the_block_early(self):
+        fm, body = self.read("---\nname: a\n---\nOne\n---\nTwo\n")
+        self.assertEqual((fm, body), ({"name": "a"}, "One\n---\nTwo\n"))
+
+    def test_windows_line_endings_are_accepted(self):
+        self.assertEqual(self.read("---\r\nname: a\r\n---\r\nBody\r\n"), ({"name": "a"}, "Body\n"))
+
+    def test_a_block_that_is_not_a_mapping_is_returned_as_it_parsed(self):
+        # validate_skill is what rejects it, with "no valid YAML frontmatter"
+        self.assertEqual(self.read("---\n- a\n- b\n---\nBody\n"), (["a", "b"], "Body\n"))
+
+    def test_broken_yaml_raises_for_the_caller_to_report(self):
+        with self.assertRaises(build.yaml.YAMLError):
+            self.read("---\nname: [oops\n---\n")
+
+
+class YamlProblem(unittest.TestCase):
+    def error(self, text):
+        try:
+            build.yaml.safe_load(text)
+        except build.yaml.YAMLError as err:
+            return err
+        self.fail("the text parsed")
+
+    def test_the_position_is_a_line_and_column_of_the_skill_md_file(self):
+        # the block starts on line 2 of SKILL.md, so line 1 of the YAML is line 2 of the file
+        err = self.error("a: [unclosed")
+        self.assertEqual(build.yaml_problem(err), f"{err.problem} (line 2, column 13)")   # one line: PyYAML's own text spans three
+        self.assertTrue(build.yaml_problem(self.error("a: 1\n\tb: 2")).endswith("(line 3, column 1)"))  # the tab opens YAML line 2
+
+    def test_an_error_without_a_position_is_just_its_text(self):
+        self.assertEqual(build.yaml_problem(ValueError("boom")), "boom")
+
+
+class Fail(unittest.TestCase):
+    def test_it_prints_every_error_under_a_heading_and_exits_with_status_1(self):
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out), self.assertRaises(SystemExit) as stop:
+            build.fail(["one: wrong", "two: wrong"])
+        self.assertEqual(stop.exception.code, 1)
+        self.assertEqual(out.getvalue(), "VALIDATION FAILED:\n  - one: wrong\n  - two: wrong\n")
 
 
 class SkillsOf(unittest.TestCase):
