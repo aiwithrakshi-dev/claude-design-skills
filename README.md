@@ -813,7 +813,9 @@ All 343 skills, grouped by plugin. Open a group to see every skill. Full descrip
 
 **Can I use these at work or in client projects?** Yes, under each skill's license (almost all are MIT; the 21st.dev skills are Apache-2.0 and ISC). Keep the license files when you share them.
 
-**How do I update?** Marketplace installs: **Check for updates** in Customize > Plugins, or `claude plugin marketplace update aiwithrakshi` in Claude Code. File uploads: download the new `.plugin` file and upload it again.
+**How do I update?** Marketplace installs: **Check for updates** in Customize > Plugins. In Claude Code, `claude plugin marketplace update aiwithrakshi` refreshes the list and `claude plugin update website-dev-gsap@aiwithrakshi` updates an installed plugin (restart Claude Code to apply it). File uploads: download the new `.plugin` file and upload it again.
+
+**How do I turn a plugin off or remove it?** In Customize > Plugins, open the plugin and turn its toggle off. In Claude Code, `claude plugin disable website-dev-gsap@aiwithrakshi` turns it off and `claude plugin uninstall website-dev-gsap@aiwithrakshi` removes it.
 
 **Is this affiliated with Anthropic, GSAP, Vercel or the authors?** No. It's a community collection. Product names belong to their owners.
 
