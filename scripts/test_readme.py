@@ -117,6 +117,14 @@ class WriteReadme(unittest.TestCase):
         self.assertEqual(len(links), 10)
         self.assertEqual([a for a in links if a not in anchors], [])
 
+    def test_the_faq_commands_use_the_marketplace_name_from_the_config(self):
+        text = self.build()
+        for cmd in ("claude plugin marketplace update mk", "claude plugin update website-dev-gsap@mk",
+                    "claude plugin disable website-dev-gsap@mk", "claude plugin uninstall website-dev-gsap@mk"):
+            self.assertIn("`" + cmd + "`", text)
+        self.assertIn("**How do I turn a plugin off or remove it?**", text)
+        self.assertEqual(re.findall(r"claude plugin (?:update|disable|uninstall) \S+@(?!mk`)", text), [])
+
     def test_the_bundle_file_must_exist_because_its_size_is_in_the_download_table(self):
         os.remove(os.path.join(self.root, "dist", "all-in-one.plugin"))
         with self.assertRaises(FileNotFoundError):
