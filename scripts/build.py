@@ -68,9 +68,10 @@ FM_RE = re.compile(r"^---[ \t]*\r?\n(.*?)\r?\n---[ \t]*\r?\n?", re.S)
 
 
 def read_skill(path: str) -> tuple[Any, str]:
-    """Split a SKILL.md into (frontmatter, body). The frontmatter is None when the file has no `---` block, {} when the
-    block is empty, and whatever the YAML parsed to otherwise (validate_skill checks it is a dict). Broken YAML raises
-    yaml.YAMLError; the callers report it."""
+    """Split a SKILL.md into (frontmatter, body). The frontmatter is None when the file has no `---` block (`---` directly
+    over `---`, with no line between, is not seen as a block), {} when the block parses to nothing (blank lines, only a
+    comment, null, [] or 0), and whatever the YAML parsed to otherwise (validate_skill checks it is a dict). Broken YAML
+    raises yaml.YAMLError; the callers report it."""
     with open(path, encoding="utf-8") as f:
         text = f.read()
     m = FM_RE.match(text)
