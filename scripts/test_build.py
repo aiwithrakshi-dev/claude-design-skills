@@ -137,6 +137,15 @@ class ReadSkill(unittest.TestCase):
     def test_a_blank_block_is_an_empty_mapping_not_none(self):
         self.assertEqual(self.read("---\n\n---\nBody\n"), ({}, "Body\n"))
 
+    def test_dashes_directly_over_dashes_are_not_a_block(self):
+        # FM_RE needs a line between the two `---`, so this file has no frontmatter, unlike the blank block above
+        self.assertEqual(self.read("---\n---\nBody\n"), (None, "---\n---\nBody\n"))
+
+    def test_a_block_that_parses_to_nothing_is_an_empty_mapping(self):
+        for block in ("# only a comment", "null", "[]", "0"):
+            with self.subTest(block=block):
+                self.assertEqual(self.read(f"---\n{block}\n---\nBody\n"), ({}, "Body\n"))
+
     def test_a_dashed_line_in_the_body_does_not_end_the_block_early(self):
         fm, body = self.read("---\nname: a\n---\nOne\n---\nTwo\n")
         self.assertEqual((fm, body), ({"name": "a"}, "One\n---\nTwo\n"))
