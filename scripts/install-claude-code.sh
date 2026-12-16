@@ -24,11 +24,13 @@ if ! command -v claude >/dev/null 2>&1; then
 fi
 
 # Accept "gsap" as well as the full name "website-dev-gsap", and check every name before anything is installed.
+# A name given twice is installed once, and set -f stops a name such as '*' from expanding to the files in this folder.
 PICK=""
+set -f
 for given in ${*:-$ALL}; do
   p="${given#website-dev-}"
   case " $ALL " in
-    *" $p "*) PICK="$PICK $p" ;;
+    *" $p "*) case "$PICK " in *" $p "*) ;; *) PICK="$PICK $p" ;; esac ;;
     *)
       echo "Unknown plugin: $given" >&2   # as typed, not with website-dev- cut off
       usage >&2
