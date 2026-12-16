@@ -9,6 +9,8 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -512,6 +514,147 @@ class ZipDir(unittest.TestCase):
             with zipfile.ZipFile(dest) as z:
                 names = sorted(z.namelist())
         self.assertEqual(names, ["LICENSE", os.path.join("skills", "a", "SKILL.md")])
+
+
+class RunBuildAsAProgram(unittest.TestCase):
+    """main() and the command line, run as `python3 scripts/build.py ...` on a one-plugin repository made in a temporary
+    folder (copies of build.py and readme.py beside a made-up plugins.json), so the real repository is never touched."""
+
+    CONFIG = {"repo": "o/r", "marketplace": "mk", "bundle": "website-dev-skills", "version": "1.2.3", "packager": "Pack Er",
+              "plugins": [dict(FULL_PLUGIN, name="website-dev-one", title="One", author="Ann", license="MIT",
+                               upstream="ann/one", best_for="Pages.", category="Motion", samples=["Try A."])]}
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        here = os.path.dirname(os.path.abspath(__file__))
+        for name in ("build.py", "readme.py"):
+            os.makedirs(os.path.join(self.root, "scripts"), exist_ok=True)
+            shutil.copy(os.path.join(here, name), os.path.join(self.root, "scripts", name))
+        self.put("scripts/plugins.json", json.dumps(self.CONFIG))
+        self.put("scripts/install-claude-code.sh", 'ALL="one"\n')
+        self.put("scripts/install-claude-code.ps1", '$All = @("one")\n')
+        self.put("LICENSE", "MIT")
+        self.put("THIRD_PARTY_NOTICES.md", "Notices.")
+        self.put("plugins/website-dev-one/LICENSE", "MIT")
+        self.put("plugins/website-dev-one/skills/alpha/SKILL.md", skill_md("alpha", "Does alpha. More."))
+
+    def put(self, rel, text):
+        write(os.path.join(self.root, *rel.split("/")), text)
+
+    def tree(self):
+        found = {}
+        for folder, _, files in os.walk(self.root):
+            for name in files:
+                with open(os.path.join(folder, name), "rb") as f:
+                    found[os.path.relpath(os.path.join(folder, name), self.root)] = f.read()
+        return found
+
+    def run_build(self, *args):
+        return subprocess.run([sys.executable, "-B", os.path.join("scripts", "build.py"), *args], cwd=self.root,
+                              capture_output=True, text=True, encoding="utf-8")
+
+    def test_help_prints_the_usage_and_writes_nothing(self):
+        before = self.tree()
+        result = self.run_build("--help")
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.stdout.startswith("Build website-dev-skills."), result.stdout)
+        self.assertIn("python3 scripts/build.py --check", result.stdout)
+        self.assertEqual(self.tree(), before)
+
+    def test_an_unknown_argument_stops_instead_of_rebuilding(self):
+        before = self.tree()
+        result = self.run_build("--chek")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Unknown argument: --chek", result.stderr)
+        self.assertEqual(self.tree(), before)
+
+    def test_check_reports_what_is_out_of_date_and_writes_nothing(self):
+        before = self.tree()
+        result = self.run_build("--check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Validation passed: 1 plugins, 1 skills.", result.stdout)
+        self.assertIn("Out of date: the next build rewrites plugins/website-dev-one/.claude-plugin/plugin.json", result.stdout)
+        self.assertEqual(self.tree(), before)
+
+    def test_a_validation_problem_stops_the_build_before_it_writes_anything(self):
+        self.put("plugins/website-dev-one/skills/alpha/SKILL.md", skill_md("alpha", "has <b> tags"))
+        before = self.tree()
+        result = self.run_build()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("website-dev-one/alpha: description cannot contain XML tags", result.stdout)
+        self.assertEqual(self.tree(), before)
+
+    def test_a_plugin_without_a_key_the_build_reads_is_reported_before_anything_else(self):
+        config = json.loads(json.dumps(self.CONFIG))
+        del config["plugins"][0]["category"]
+        self.put("scripts/plugins.json", json.dumps(config))
+        result = self.run_build("--check")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("scripts/plugins.json: plugin website-dev-one has no category", result.stdout)
+
+    def test_an_install_script_list_that_does_not_match_plugins_json_fails_the_check(self):
+        self.put("scripts/install-claude-code.sh", 'ALL="one two"\n')
+        result = self.run_build("--check")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("scripts/install-claude-code.sh: lists two, which scripts/plugins.json does not have", result.stdout)
+
+    def test_folders_the_build_skips_are_named_without_failing(self):
+        self.put("plugins/website-dev-new/README.md", "a plugin nobody listed")
+        self.put("plugins/website-dev-one/skills/notes/notes.md", "no SKILL.md here")
+        result = self.run_build("--check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Not built: plugins/website-dev-new", result.stdout)
+        self.assertIn("Not a skill: plugins/website-dev-one/skills/notes", result.stdout)
+
+    def add_second_plugin(self, skill):
+        config = json.loads(json.dumps(self.CONFIG))
+        config["plugins"].append(dict(config["plugins"][0], name="website-dev-two"))
+        self.put("scripts/plugins.json", json.dumps(config))
+        self.put("scripts/install-claude-code.sh", 'ALL="one two"\n')
+        self.put("scripts/install-claude-code.ps1", '$All = @("one","two")\n')
+        self.put("plugins/website-dev-two/LICENSE", "MIT")
+        self.put(f"plugins/website-dev-two/skills/{skill}/SKILL.md", skill_md(skill))
+
+    def test_a_skill_name_used_by_two_plugins_and_a_missing_licence_are_reported_together(self):
+        self.add_second_plugin("alpha")
+        os.remove(os.path.join(self.root, "plugins", "website-dev-two", "LICENSE"))
+        result = self.run_build("--check")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("plugins/website-dev-two: LICENSE file is missing", result.stdout)
+        self.assertIn("skill names repeat across plugins (the bundle needs unique names): alpha", result.stdout)
+
+    def test_a_missing_file_the_bundle_copies_fails_the_check(self):
+        os.remove(os.path.join(self.root, "THIRD_PARTY_NOTICES.md"))
+        result = self.run_build("--check")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("THIRD_PARTY_NOTICES.md: missing (the all-in-one bundle includes a copy of it)", result.stdout)
+
+    def test_check_names_six_out_of_date_files_and_counts_the_rest(self):
+        self.add_second_plugin("beta")   # 3 files per plugin and 3 shared ones: 9 in all
+        result = self.run_build("--check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertRegex(result.stdout, r"Out of date: the next build rewrites (\S+, ){5}\S+ and 3 more\. Run ")
+
+    def test_a_full_build_writes_every_generated_file_and_the_two_archives(self):
+        result = self.run_build()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Built 2 .plugin files in dist/ (1 skills in website-dev-skills.plugin).", result.stdout)
+        for rel in ("plugins/website-dev-one/.claude-plugin/plugin.json", "plugins/website-dev-one/README.md",
+                    "plugins/website-dev-one/NOTICE.md", ".claude-plugin/marketplace.json", "catalog.json", "docs/SKILLS.md", "README.md"):
+            self.assertTrue(os.path.isfile(os.path.join(self.root, rel)), rel)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "build")), "the scratch folder is removed")
+        with zipfile.ZipFile(os.path.join(self.root, "dist", "website-dev-one.plugin")) as z:
+            self.assertIn("skills/alpha/SKILL.md", z.namelist())
+            self.assertIn("NOTICE.md", z.namelist())
+        with zipfile.ZipFile(os.path.join(self.root, "dist", "website-dev-skills.plugin")) as z:
+            self.assertEqual(sorted(z.namelist()), [".claude-plugin/plugin.json", "LICENSE", "README.md", "THIRD_PARTY_NOTICES.md",
+                                                    "licenses/website-dev-one.LICENSE", "licenses/website-dev-one.NOTICE.md", "skills/alpha/SKILL.md"])
+        # what the build wrote is what --check expects, so it has nothing left to report
+        again = self.run_build("--check")
+        self.assertEqual(again.returncode, 0)
+        self.assertNotIn("Out of date", again.stdout)
 
 
 if __name__ == "__main__":
