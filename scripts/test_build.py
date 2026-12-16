@@ -437,6 +437,22 @@ class PluginMeta(unittest.TestCase):
         self.assertIn("| `beta` | Only by name. *(run it by name, e.g. `/beta`)* |", readme)
 
     @with_fake_config
+    def test_the_readme_install_lines_use_the_repository_marketplace_and_plugin_name(self):
+        readme = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
+        for line in ("- **claude.ai or desktop app:** download [website-dev-one.plugin](https://github.com/o/r/raw/main/dist/website-dev-one.plugin), then go to Customize > Plugins > Add > Upload plugin.",
+                     "- **Claude Code (2.1.275 or later):** `/plugin install website-dev-one --marketplace o/r`",
+                     "- **Claude Code (any version):** `claude plugin marketplace add o/r` then `claude plugin install website-dev-one@mk`"):
+            self.assertIn("\n" + line + "\n", readme)
+
+    @with_fake_config
+    def test_the_manifest_and_notice_name_the_author_the_source_and_the_repository(self):
+        files = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)
+        manifest = json.loads(files["plugins/website-dev-one/.claude-plugin/plugin.json"])
+        self.assertEqual((manifest["name"], manifest["author"], manifest["homepage"], manifest["repository"]),
+                         ("website-dev-one", {"name": "Ann"}, "https://github.com/o/r", "https://github.com/o/r"))
+        self.assertIn("written by **Ann** and come from ann/one + bob/two.", files["plugins/website-dev-one/NOTICE.md"])
+
+    @with_fake_config
     def test_a_plugin_without_skills_has_no_skill_table(self):
         readme = build.plugin_meta(FAKE_PLUGINS[1], [])["plugins/website-dev-two/README.md"]
         self.assertNotIn("## Skills in this plugin", readme)
@@ -477,12 +493,16 @@ class GeneratedFiles(unittest.TestCase):
         self.assertIn("343 open-source skills", market["description"])
         self.assertEqual([(p["name"], p["source"], p["category"]) for p in market["plugins"]],
                          [("website-dev-one", "./plugins/website-dev-one", "Motion"), ("website-dev-two", "./plugins/website-dev-two", "MCP")])
+        self.assertEqual(market["plugins"][0], {"name": "website-dev-one", "source": "./plugins/website-dev-one", "description": "One: Pages.",
+                                                "version": "9.9.9", "category": "Motion"})
 
     @with_fake_config
     def test_catalog_counts_the_skills_of_each_plugin(self):
         catalog = json.loads(build.catalog_json(self.PER_PLUGIN, self.CATALOG, 2))
         self.assertEqual((catalog["version"], catalog["repository"], catalog["total_skills"]), ("9.9.9", "https://github.com/o/r", 2))
         self.assertEqual([(p["name"], p["skills"]) for p in catalog["plugins"]], [("website-dev-one", 2), ("website-dev-two", 0)])
+        self.assertEqual(catalog["plugins"][0], {"name": "website-dev-one", "title": "One", "author": "Ann", "license": "MIT (see file)",
+                                                 "upstream": "ann/one + bob/two", "skills": 2})
         self.assertEqual(catalog["skills"], self.CATALOG)
 
     @with_fake_config
@@ -490,6 +510,7 @@ class GeneratedFiles(unittest.TestCase):
         doc = build.skills_doc(self.PER_PLUGIN, 2)
         self.assertTrue(doc.startswith("# Full skill catalog (2 skills)"))
         self.assertIn("## website-dev-one (2)", doc)
+        self.assertIn("\nBy Ann · MIT (see file) · source: ann/one + bob/two\n", doc)
         self.assertNotIn("website-dev-two", doc)
         self.assertIn("- **`beta`** (run by name only): Only by name.", doc)
         self.assertIn("- **`alpha`**: Does a | b. More text.", doc)  # the full description, not escaped, not cut
