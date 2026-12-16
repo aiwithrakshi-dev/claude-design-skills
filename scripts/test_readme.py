@@ -41,6 +41,12 @@ class First(unittest.TestCase):
     def test_a_full_stop_inside_a_word_does_not_end_it(self):
         self.assertEqual(_first("Use v2.5 now. Later."), "Use v2.5 now.")
 
+    def test_an_abbreviation_does_not_end_the_sentence(self):
+        self.assertEqual(_first("Pick autosave vs. explicit Save. Then more."), "Pick autosave vs. explicit Save.")
+        self.assertEqual(_first("Use a card, e.g. a pricing card. Then more."), "Use a card, e.g. a pricing card.")
+        self.assertEqual(_first("Name it, i.e. the label. Then more."), "Name it, i.e. the label.")
+        self.assertEqual(_first("It runs on canvs. Then more."), "It runs on canvs.")   # only a whole "vs" is an abbreviation
+
     def test_without_a_sentence_end_the_whole_text_is_used(self):
         self.assertEqual(_first("no terminator here"), "no terminator here")
 

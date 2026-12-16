@@ -6,8 +6,9 @@ RAW = "https://github.com/{repo}/raw/main/dist/{file}"
 
 
 def _first(text: str, limit: int = 150) -> str:
-    """First sentence of a skill description for the README tables, cut at a word boundary with "…" past `limit`."""
-    m = re.match(r"(.+?[.!?])(\s|$)", text)
+    """First sentence of a skill description for the README tables, cut at a word boundary with "…" past `limit`. A "vs.",
+    "e.g." or "i.e." followed by a space does not end the sentence (two skills were cut at "autosave vs." and "clarifies vs.")."""
+    m = re.match(r"(.+?(?<!\bvs)(?<!\be\.g)(?<!\bi\.e)[.!?])(\s|$)", text)
     s = m.group(1) if m else text
     return s if len(s) <= limit else s[: limit - 1].rsplit(" ", 1)[0] + "…"
 

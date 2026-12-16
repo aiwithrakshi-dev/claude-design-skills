@@ -495,9 +495,9 @@ All 343 skills, grouped by plugin. Open a group to see every skill. Full descrip
 | `ux-pricing` | Design or critique a pricing page. |
 | `ux-search` | Design or critique search experiences — search input, auto-suggest, results page, filtering/sorting, and zero-results recovery. |
 | `ux-selection-controls` | Design or critique selection controls — pick the right control (checkbox, radio button, toggle switch, dropdown, slider, picker) for the choice… |
-| `ux-settings` | Design or critique a settings / preferences page — organizing many options without overwhelm, plus the save model (autosave vs. |
+| `ux-settings` | Design or critique a settings / preferences page — organizing many options without overwhelm, plus the save model (autosave vs. explicit Save,… |
 | `ux-tables` | Design or critique data tables and lists — scannable structure, alignment rules (left for text, right for numbers), sorting/filtering, row… |
-| `ux-tooltips` | Design or critique tooltips and contextual hints — decide when a tooltip clarifies vs. |
+| `ux-tooltips` | Design or critique tooltips and contextual hints — decide when a tooltip clarifies vs. when it's a crutch for unclear design, and apply placement,… |
 | `ux-typography` | Design or critique a product's typography — typeface selection and pairing, type scale, hierarchy, and readability settings (size, line length, line… |
 
 </details>
