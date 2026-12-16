@@ -829,6 +829,8 @@ python3 -m unittest discover -s scripts   # optional: the tests for the build an
 claude plugin validate .           # optional: Claude Code's own marketplace check
 ```
 
+To add a plugin or change one, see [docs/ADDING_A_PLUGIN.md](docs/ADDING_A_PLUGIN.md): what a plugin folder, its `plugins.json` entry and each `SKILL.md` need, and what the build reports.
+
 Repository layout:
 
 ```text
@@ -836,6 +838,7 @@ Repository layout:
 plugins/<name>/                   one folder per plugin: skills/, LICENSE, NOTICE.md, README.md
 dist/*.plugin                     ready-to-upload files, including the all-in-one bundle
 docs/SKILLS.md                    every skill with its full description
+docs/ADDING_A_PLUGIN.md           how to add or change a plugin, and what the build checks
 catalog.json                      the same list as data (plugin, skill, how to call it)
 scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)
 scripts/build.py                  validator and builder
