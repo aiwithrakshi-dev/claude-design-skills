@@ -2,8 +2,18 @@
 
 ## Unreleased
 
-Scripts only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
+Scripts, README text and one new docs page only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
 
+- The README's FAQ says how to update an installed plugin in Claude Code (`claude plugin marketplace update` refreshes the
+  list, `claude plugin update <plugin>@<marketplace>` updates the plugin) and has a new entry on turning a plugin off or
+  removing it (`claude plugin disable`, `claude plugin uninstall`).
+- The README's "Rebuild or contribute" section says what `--check` validates, how to run the tests
+  (`python3 -m unittest discover -s scripts`) and which files the build writes (a hand edit to them is lost on the next
+  build), and lists `scripts/readme.py` and both test files in the repository layout. It no longer calls
+  `scripts/test_build.py` "standard library only" (it needs PyYAML, like `build.py`) and links the new
+  `docs/ADDING_A_PLUGIN.md`, which explains what a plugin folder, its `plugins.json` entry and a `SKILL.md` need.
+- The README skill tables no longer cut a description at "vs.", "e.g." or "i.e." (`ux-settings` and `ux-tooltips` ended
+  mid-clause).
 - `install-claude-code.sh` accepts full plugin names (`website-dev-gsap`) as well as short ones (`gsap`), and checks
   every name before it installs anything.
 - `install-claude-code.sh` says which step failed (the marketplace, or the plugin it was installing) and exits 1,
@@ -32,6 +42,16 @@ Scripts only: no skill or plugin changed, and the files in `dist/` are still the
   (never built, put in the marketplace or installed), and a folder in a plugin's `skills/` without a `SKILL.md` (not
   validated, not loaded by Claude and not copied into the bundle). It reports them without failing.
 - `build.py --check` names an install script that is missing or unreadable (`scripts/install-claude-code.ps1: cannot be read (No such file or directory)`), instead of ending in a `FileNotFoundError` traceback.
+- `build.py --check` fails when `LICENSE` or `THIRD_PARTY_NOTICES.md` is missing from the repository root. The all-in-one
+  bundle copies both, and a missing one used to pass `--check` and stop the build with a traceback after it had started
+  writing.
+- `build.py` reports a `SKILL.md` that is not UTF-8 text (for example one saved as Windows-1252) as a validation error
+  naming the plugin and skill, instead of stopping with a `UnicodeDecodeError`.
+- `build.py --check` reports a missing or blank `name:` as "name is missing" (a bare `name:` was checked as the text
+  "None"), a blank `description:` as missing, and a description that is not text (a list, a number) as an error instead of
+  passing it into the catalog as `str()` of it.
+- `install-claude-code.sh` installs a plugin once when its name is given twice, and reports a name such as `'*'` as typed
+  instead of expanding it to the files in the current folder.
 
 ## 1.0.0 (2026-11-26)
 
