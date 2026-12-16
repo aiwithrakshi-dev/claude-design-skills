@@ -89,8 +89,9 @@ def yaml_problem(err: Exception) -> str:
 
 def validate_skill(plugin: str, folder: str, path: str) -> list[str]:
     """The problems with one SKILL.md as a list of messages (empty when it is fine): a name that is not lowercase
-    letters, digits and hyphens (max 64), differs from its folder or contains "anthropic" or "claude", and a description
-    that is missing, over 1024 characters or has < or >. Missing or broken frontmatter gives one message."""
+    letters, digits and hyphens (max 64), differs from its folder or contains "anthropic" or "claude" (a missing name is
+    reported as missing, not checked), and a description that is missing or blank, is not text, is over 1024 characters or
+    has < or >. Missing or broken frontmatter gives one message."""
     errors = []
     try:
         fm, _ = read_skill(path)
@@ -100,21 +101,26 @@ def validate_skill(plugin: str, folder: str, path: str) -> list[str]:
         return [f"{plugin}/{folder}: SKILL.md is not UTF-8 text ({err.reason} at byte {err.start}); save it as UTF-8"]
     if not isinstance(fm, dict):
         return [f"{plugin}/{folder}: SKILL.md has no valid YAML frontmatter"]
-    name = str(fm.get("name", ""))
+    name = fm.get("name")
     desc = fm.get("description")
-    if not NAME_RE.match(name):
-        errors.append(f"{plugin}/{folder}: name '{name}' must be lowercase letters, digits and hyphens (max 64)")
-    if name != folder:
-        errors.append(f"{plugin}/{folder}: name '{name}' must match its folder name")
-    if re.search(r"anthropic|claude", name):
-        errors.append(f"{plugin}/{folder}: name may not contain a reserved word")
-    if not desc:
-        errors.append(f"{plugin}/{folder}: description is missing")
+    if name is None or not str(name).strip():  # a bare `name:` is None, not the text "None"
+        errors.append(f"{plugin}/{folder}: name is missing")
     else:
-        d = str(desc)
-        if len(d) > 1024:
-            errors.append(f"{plugin}/{folder}: description is {len(d)} characters (max 1024)")
-        if "<" in d or ">" in d:
+        name = str(name)
+        if not NAME_RE.match(name):
+            errors.append(f"{plugin}/{folder}: name '{name}' must be lowercase letters, digits and hyphens (max 64)")
+        if name != folder:
+            errors.append(f"{plugin}/{folder}: name '{name}' must match its folder name")
+        if re.search(r"anthropic|claude", name):
+            errors.append(f"{plugin}/{folder}: name may not contain a reserved word")
+    if not desc or not str(desc).strip():
+        errors.append(f"{plugin}/{folder}: description is missing")
+    elif not isinstance(desc, str):
+        errors.append(f"{plugin}/{folder}: description must be text, but it parsed as {type(desc).__name__}")
+    else:
+        if len(desc) > 1024:
+            errors.append(f"{plugin}/{folder}: description is {len(desc)} characters (max 1024)")
+        if "<" in desc or ">" in desc:
             errors.append(f"{plugin}/{folder}: description cannot contain XML tags or angle brackets")
     return errors
 

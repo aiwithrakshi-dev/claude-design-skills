@@ -103,6 +103,25 @@ class ValidateSkill(unittest.TestCase):
         errors = self.problems("---\nname: my-skill\n---\nBody.\n")
         self.assertEqual(errors, ["plug/my-skill: description is missing"])
 
+    def test_a_missing_or_empty_name_is_reported_as_missing(self):
+        # a bare `name:` parses to None, which used to be checked as the text "None" and reported twice
+        for fm in ("description: Does a thing.", "name:\ndescription: Does a thing.", "name: ''\ndescription: Does a thing.", "name: ' '\ndescription: Does a thing."):
+            with self.subTest(frontmatter=fm):
+                self.assertEqual(self.problems(f"---\n{fm}\n---\nBody.\n"), ["plug/my-skill: name is missing"])
+
+    def test_a_blank_description_is_missing(self):
+        for value in ("''", "' '", "~", "|\n  "):
+            with self.subTest(description=value):
+                self.assertEqual(self.problems(f"---\nname: my-skill\ndescription: {value}\n---\nBody.\n"),
+                                 ["plug/my-skill: description is missing"])
+
+    def test_a_description_that_is_not_text_is_reported(self):
+        # these used to pass, and the catalog and README then showed str() of the list or number
+        for value, kind in (("[a, b]", "list"), ("12", "int"), ("true", "bool")):
+            with self.subTest(description=value):
+                self.assertEqual(self.problems(f"---\nname: my-skill\ndescription: {value}\n---\nBody.\n"),
+                                 [f"plug/my-skill: description must be text, but it parsed as {kind}"])
+
     def test_no_frontmatter(self):
         self.assertEqual(self.problems("Just text.\n"), ["plug/my-skill: SKILL.md has no valid YAML frontmatter"])
 
