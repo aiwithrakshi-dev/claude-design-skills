@@ -96,6 +96,8 @@ def validate_skill(plugin: str, folder: str, path: str) -> list[str]:
         fm, _ = read_skill(path)
     except yaml.YAMLError as err:
         return [f"{plugin}/{folder}: SKILL.md frontmatter is not valid YAML: {yaml_problem(err)}"]
+    except UnicodeDecodeError as err:
+        return [f"{plugin}/{folder}: SKILL.md is not UTF-8 text ({err.reason} at byte {err.start}); save it as UTF-8"]
     if not isinstance(fm, dict):
         return [f"{plugin}/{folder}: SKILL.md has no valid YAML frontmatter"]
     name = str(fm.get("name", ""))
@@ -120,7 +122,8 @@ def validate_skill(plugin: str, folder: str, path: str) -> list[str]:
 def skills_of(plugin_dir: str) -> list[Skill]:
     """The skills of one plugin, in folder order, as dicts: name (the folder name), description (whitespace collapsed),
     manual (True when the frontmatter sets disable-model-invocation) and path to its SKILL.md. A folder without a
-    SKILL.md is not listed (left_out names it); broken frontmatter gives an empty description (validate_skill reports it)."""
+    SKILL.md is not listed (left_out names it); broken frontmatter, or a file that is not UTF-8, gives an empty description
+    (validate_skill reports it)."""
     sdir = os.path.join(plugin_dir, "skills")
     if not os.path.isdir(sdir):
         return []
@@ -130,7 +133,7 @@ def skills_of(plugin_dir: str) -> list[Skill]:
         if os.path.isfile(p):
             try:
                 fm, _ = read_skill(p)
-            except yaml.YAMLError:
+            except (yaml.YAMLError, UnicodeDecodeError):
                 fm = None
             if not isinstance(fm, dict):  # broken or missing frontmatter: validate_skill reports it
                 fm = {}

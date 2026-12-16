@@ -117,6 +117,19 @@ class ValidateSkill(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertTrue(errors[0].endswith("(line 3, column 1)"), errors[0])
 
+    def test_a_file_that_is_not_utf_8_is_reported_not_raised(self):
+        # a SKILL.md saved as Windows-1252 ("caf\xe9") used to stop skills_of, and so the whole build and --check, with a UnicodeDecodeError
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "skills", "my-skill", "SKILL.md")
+            os.makedirs(os.path.dirname(path))
+            with open(path, "wb") as f:
+                f.write(b"---\nname: my-skill\ndescription: caf\xe9\n---\n")
+            errors = build.validate_skill("plug", "my-skill", path)
+            skills = build.skills_of(tmp)
+        self.assertEqual(len(errors), 1)
+        self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md is not UTF-8 text \(.+ at byte \d+\); save it as UTF-8$")
+        self.assertEqual([(s["name"], s["description"]) for s in skills], [("my-skill", "")])
+
 
 class ReadSkill(unittest.TestCase):
     def read(self, text):
