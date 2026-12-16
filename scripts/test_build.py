@@ -314,6 +314,18 @@ class FolderChecks(unittest.TestCase):
         self.assertEqual(stale, ["changed.json", "missing.json"])
 
 
+class RootFileErrors(unittest.TestCase):
+    def test_a_missing_file_is_named_and_present_files_are_not(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp):
+            write(os.path.join(tmp, "LICENSE"), "MIT")
+            self.assertEqual(build.root_file_errors(), ["THIRD_PARTY_NOTICES.md: missing (the all-in-one bundle includes a copy of it)"])
+            write(os.path.join(tmp, "THIRD_PARTY_NOTICES.md"), "Notices.")
+            self.assertEqual(build.root_file_errors(), [])
+
+    def test_the_real_repository_has_the_files_the_bundle_copies(self):
+        self.assertEqual(build.root_file_errors(), [])
+
+
 class LoadConfig(unittest.TestCase):
     def load(self, text):
         with tempfile.TemporaryDirectory() as tmp:

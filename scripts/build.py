@@ -348,6 +348,17 @@ def install_script_errors() -> list[str]:
     return errors
 
 
+# Files from the repository root that the all-in-one bundle copies into itself.
+BUNDLE_ROOT_FILES = ("LICENSE", "THIRD_PARTY_NOTICES.md")
+
+
+def root_file_errors() -> list[str]:
+    """The BUNDLE_ROOT_FILES that are missing. The bundle copies them after the plugin files are written, so a missing file
+    used to pass --check and then stop the build with a FileNotFoundError traceback in the middle of it."""
+    return [f"{rel}: missing (the all-in-one bundle includes a copy of it)" for rel in BUNDLE_ROOT_FILES
+            if not os.path.isfile(os.path.join(ROOT, rel))]
+
+
 def left_out() -> tuple[list[str], list[str]]:
     """Folders under plugins/ that the build skips without a word: a plugin folder scripts/plugins.json does not list is
     never built, put in the marketplace or installed, and a folder in skills/ without a SKILL.md is not validated, not
@@ -392,7 +403,7 @@ def main() -> None:
     config = config_errors()  # the loop below reads these keys
     if config:
         fail(config)
-    all_errors = install_script_errors()
+    all_errors = install_script_errors() + root_file_errors()
     catalog = []
     per_plugin = {}
     for p in CFG["plugins"]:
@@ -449,8 +460,8 @@ def main() -> None:
             if f.startswith("LICENSE"):
                 shutil.copy(os.path.join(pdir, f), os.path.join(bdir, "licenses", f"{p['name']}.{f}"))
         shutil.copy(os.path.join(pdir, "NOTICE.md"), os.path.join(bdir, "licenses", f"{p['name']}.NOTICE.md"))
-    shutil.copy(os.path.join(ROOT, "LICENSE"), os.path.join(bdir, "LICENSE"))
-    shutil.copy(os.path.join(ROOT, "THIRD_PARTY_NOTICES.md"), os.path.join(bdir, "THIRD_PARTY_NOTICES.md"))
+    for rel in BUNDLE_ROOT_FILES:
+        shutil.copy(os.path.join(ROOT, rel), os.path.join(bdir, rel))
     bundle_count = len(os.listdir(os.path.join(bdir, "skills")))
     bundle_manifest = {
         "name": BUNDLE,
