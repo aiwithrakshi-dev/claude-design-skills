@@ -86,12 +86,23 @@ class WriteReadme(unittest.TestCase):
         self.assertIn("**7 open-source skills", text)
         self.assertIn("(6 skills in one plugin)", text)
         self.assertIn("All 7 skills, grouped by plugin", text)
+        self.assertIn("badge/skills-7-blue", text)
+        self.assertIn("**Do 7 skills slow Claude down?**", text)
+        self.assertIn("| **all-in-one** (all-in-one) | 6 |", text)   # the bundle row counts bundle_count, not total
 
     def test_the_download_table_has_the_bundle_row_and_one_row_per_plugin(self):
         text = self.build()
         self.assertIn("| **all-in-one** (all-in-one) | 2 |", text)
         self.assertIn("| [`p-one`](plugins/p-one) | 2 | Ann | Pages. |", text)
         self.assertIn("raw/main/dist/p-one.plugin", text)
+
+    def test_the_bundle_size_is_in_whole_megabytes(self):
+        with open(os.path.join(self.root, "dist", "all-in-one.plugin"), "r+b") as f:
+            f.truncate(3_400_000)   # a sparse file: 3.4 MB
+        self.assertIn("all-in-one.plugin) (3 MB) |", self.build())
+
+    def test_each_plugin_gets_a_sample_prompt_heading_with_its_name(self):
+        self.assertIn("\n### One (`p-one`)\n", self.build())
 
     def test_a_plugin_without_skills_shows_mcp_and_gets_no_skill_table(self):
         text = self.build()
@@ -122,6 +133,23 @@ class WriteReadme(unittest.TestCase):
         links = re.findall(r"^- \[[^\]]+\]\(#([^)]+)\)$", text, re.M)
         self.assertEqual(len(links), 10)
         self.assertEqual([a for a in links if a not in anchors], [])
+
+    def test_the_install_commands_use_the_repository_and_marketplace_from_the_config(self):
+        text = self.build()
+        for line in ("/plugin install website-dev-gsap --marketplace someone/some-repo",
+                     "claude plugin marketplace add someone/some-repo",
+                     "claude plugin install website-dev-gsap@mk",
+                     "git clone https://github.com/someone/some-repo.git",
+                     "cd some-repo",
+                     "2. Enter `someone/some-repo` (or `https://github.com/someone/some-repo`)."):
+            self.assertIn("\n" + line + "\n", text)
+        self.assertIn("with `@mk` at the end, for example `website-dev-gsap@mk`. Run `claude plugin marketplace update mk` first.", text)
+
+    def test_the_number_of_plugins_is_counted_from_the_config(self):
+        text = self.build()
+        self.assertIn("3. The 2 plugins now appear in your plugin list.", text)
+        self.assertIn("# or install all 2 plugins with the script in this repo", text)
+        self.assertIn("plugins-2%20%2B%20all--in--one-purple", text)
 
     def test_the_faq_commands_use_the_marketplace_name_from_the_config(self):
         text = self.build()
