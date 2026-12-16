@@ -281,6 +281,16 @@ class ConfigErrors(unittest.TestCase):
                 self.assertEqual(int(m.group(1)), real, f"{p['name']}: the title says {m.group(1)} skills, the folder has {real}")
         self.assertGreater(checked, 0, "no plugin title quotes a skill count any more: this test can be removed")
 
+    def test_the_third_party_notices_table_lists_every_plugin_with_its_author_and_licence(self):
+        # The table in THIRD_PARTY_NOTICES.md is typed by hand, so a plugin renamed, added or re-credited in plugins.json can leave it behind.
+        with open(os.path.join(build.ROOT, "THIRD_PARTY_NOTICES.md"), encoding="utf-8") as f:
+            rows = {m.group(1): (m.group(2), m.group(3)) for m in re.finditer(r"^\| (website-dev-[a-z0-9-]+) \| ([^|]+) \| [^|]+ \| ([^|]+) \|$", f.read(), re.M)}
+        self.assertEqual(sorted(rows), sorted(p["name"] for p in build.CFG["plugins"]))
+        for p in build.CFG["plugins"]:
+            author, licence = rows[p["name"]]
+            self.assertEqual(author, p["author"], p["name"])
+            self.assertEqual(licence.split(" ")[0], p["license"].split(" ")[0], p["name"])
+
 
 class InstallScriptErrors(unittest.TestCase):
     PLUGINS = [{"name": "website-dev-gsap"}, {"name": "website-dev-21st"}]
