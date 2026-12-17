@@ -57,3 +57,15 @@ Next to `plugins`, the file has five keys. The build stops with a message naming
 `scripts/install-claude-code.sh` and `.ps1` have the repository and marketplace names typed in at the top. `--check` compares
 only their plugin lists, so after changing `repo` or `marketplace` edit both scripts too (`scripts/test_install.py` fails when
 the `.sh` disagrees).
+
+## A connector, and what NOTICE.md says
+
+A plugin without skills keeps its MCP server definition in a `.mcp.json` file at the plugin root, as `website-dev-shadcn-mcp`
+does. The build does not read, write or check that file; it only ships it inside the plugin's `.plugin` file. The all-in-one
+bundle holds skills only, so a connector is never in it.
+
+Each plugin's `NOTICE.md` is written by `plugin_meta()` in `scripts/build.py`. Its "Changes made while packaging" list is the
+same for every plugin (renamed, descriptions shortened and angle brackets removed with "skill instructions unchanged", repository
+files left out), plus one more line each for `website-dev-mengto-collection` and `website-dev-interface-guidelines` that is typed
+into that function. If you change a plugin in some other way, such as editing a skill's instructions or removing files, add a
+line for it there: a hand edit to a `NOTICE.md` is lost on the next build.
