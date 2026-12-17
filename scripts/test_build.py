@@ -5,6 +5,8 @@ list check, the text helpers, the generated plugin files, marketplace and catalo
 
 Every test works in a temporary folder or on values it passes in; nothing in the repository is written or rebuilt.
 """
+import fnmatch
+import glob
 import io
 import json
 import os
@@ -341,6 +343,36 @@ class SkillNamesTypedIntoTheDocs(unittest.TestCase):
             calls = re.findall(r"`(/website-dev-[a-z0-9-]+:[a-z0-9-]+)`", text)
             self.assertGreater(len(calls), 0, rel)
             self.assertEqual([c for c in calls if c not in known], [], rel)
+
+
+class ReadmeLayoutAndLinks(unittest.TestCase):
+    """The "Repository layout" block and the relative links of the committed README.md are typed into readme.py, so they go
+    stale when a file is renamed, added or removed (a test file was once left out of the layout). These tests read README.md."""
+
+    def setUp(self):
+        with open(os.path.join(build.ROOT, "README.md"), encoding="utf-8") as f:
+            self.readme = f.read()
+        block = re.search(r"^Repository layout:\n\n```text\n(.*?)\n```", self.readme, re.M | re.S)
+        self.assertTrue(block, "README.md has no 'Repository layout:' block: update this test")
+        # the first word of each line is a path; <name> stands for a plugin folder and * for any file name
+        self.layout = [line.split()[0] for line in block.group(1).splitlines() if line.strip()]
+
+    def test_every_path_in_the_layout_exists(self):
+        self.assertGreater(len(self.layout), 5)
+        missing = [path for path in self.layout if not glob.glob(os.path.join(build.ROOT, path.replace("<name>", "*")))]
+        self.assertEqual(missing, [])
+
+    def test_every_script_and_docs_page_is_in_the_layout(self):
+        listed = [path.replace("<name>", "*") for path in self.layout]
+        found = [f"{folder}/{name}" for folder, suffix in (("scripts", ""), ("docs", ".md")) for name in sorted(os.listdir(os.path.join(build.ROOT, folder)))
+                 if os.path.isfile(os.path.join(build.ROOT, folder, name)) and name.endswith(suffix) and not name.startswith(".")]
+        self.assertGreater(len(found), 5)
+        self.assertEqual([f for f in found if not any(fnmatch.fnmatch(f, pattern) for pattern in listed)], [])
+
+    def test_every_relative_link_points_at_a_file_or_folder(self):
+        links = [link.split("#")[0] for link in re.findall(r"\]\(([^)\s]+)\)", self.readme) if not link.startswith(("http", "#"))]
+        self.assertGreater(len(links), 5)
+        self.assertEqual([link for link in links if not os.path.exists(os.path.join(build.ROOT, link))], [])
 
 
 class InstallScriptErrors(unittest.TestCase):
