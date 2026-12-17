@@ -1,0 +1,135 @@
+"""Tests for scripts/install-claude-code.sh: its --help, how it reads plugin names, and what it does when a step fails.
+Run from the repository root:
+
+    python3 -m unittest discover -s scripts -p "test_*.py"
+
+The script is run with bash against a stand-in `claude` command that only writes its arguments to a log (and fails on the
+command lines a test names), so nothing is installed and Claude Code is not needed. The tests are skipped where there is
+no bash (Windows without Git Bash or WSL). Only the standard library is used.
+"""
+import json
+import os
+import shutil
+import stat
+import subprocess
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(HERE, "install-claude-code.sh")
+BASH = shutil.which("bash")
+
+with open(os.path.join(HERE, "plugins.json"), encoding="utf-8") as f:
+    CFG = json.load(f)
+SHORT_NAMES = [p["name"].replace("website-dev-", "", 1) for p in CFG["plugins"]]
+
+
+@unittest.skipUnless(BASH and os.name == "posix", "needs bash")
+class InstallScript(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.bin = os.path.join(self.tmp, "bin")
+        self.work = os.path.join(self.tmp, "work")   # the folder the script runs in, with a file in it for the '*' test
+        os.makedirs(self.bin)
+        os.makedirs(self.work)
+        open(os.path.join(self.work, "some-file"), "w").close()
+        self.log = os.path.join(self.tmp, "calls.log")
+        stub = os.path.join(self.bin, "claude")
+        with open(stub, "w", encoding="utf-8") as f:
+            # Builtins only, because the tests give the script a PATH that holds nothing but this folder.
+            f.write(f'#!{BASH}\nprintf "%s\\n" "$*" >> "$STUB_LOG"\ncase "|$STUB_FAIL|" in *"|$*|"*) exit 1 ;; esac\n')
+        os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR)
+
+    def run_script(self, *args, claude=True, fail=()):
+        """Run the script; return (exit status, stdout, stderr, the arguments of each `claude` call, in order)."""
+        path = self.bin if claude else os.path.join(self.tmp, "empty")
+        os.makedirs(path, exist_ok=True)
+        env = {"PATH": path, "STUB_LOG": self.log, "STUB_FAIL": "|".join(fail)}
+        result = subprocess.run([BASH, SCRIPT, *args], cwd=self.work, env=env, capture_output=True, text=True, encoding="utf-8")
+        calls = []
+        if os.path.exists(self.log):
+            with open(self.log, encoding="utf-8") as f:
+                calls = f.read().splitlines()
+        return result.returncode, result.stdout, result.stderr, calls
+
+    def installs(self, calls):
+        """The plugin@marketplace names of the `claude plugin install` lines."""
+        return [c.split()[-1] for c in calls if c.startswith("plugin install ")]
+
+    def test_help_lists_the_plugin_names_and_needs_neither_claude_code_nor_a_marketplace(self):
+        for flag in ("--help", "-h"):
+            status, out, err, calls = self.run_script(flag, claude=False)
+            self.assertEqual((status, err, calls), (0, "", []), flag)
+            self.assertTrue(out.startswith("Usage: bash scripts/install-claude-code.sh"), out)
+            self.assertIn("Plugins: " + " ".join(SHORT_NAMES), out)
+
+    def test_help_wins_over_the_other_names(self):
+        status, out, err, calls = self.run_script("gsap", "--help", "no-such-plugin")
+        self.assertEqual((status, err, calls), (0, "", []))
+        self.assertIn("Usage:", out)
+
+    def test_without_claude_code_it_says_so_and_stops(self):
+        status, out, err, calls = self.run_script(claude=False)
+        self.assertEqual(status, 1)
+        self.assertIn("Claude Code is not installed", err)
+        self.assertEqual(out, "")
+
+    def test_no_names_installs_every_plugin_of_plugins_json_from_its_marketplace(self):
+        status, out, err, calls = self.run_script()
+        self.assertEqual(status, 0, err)
+        self.assertEqual(calls[0], "plugin marketplace add " + CFG["repo"])
+        self.assertEqual(sorted(self.installs(calls)), sorted(f"{p['name']}@{CFG['marketplace']}" for p in CFG["plugins"]))
+        self.assertIn("Done.", out)
+
+    def test_short_and_full_names_install_the_same_plugin_in_the_order_given(self):
+        status, out, err, calls = self.run_script("ui-polish", "website-dev-gsap")
+        self.assertEqual(status, 0, err)
+        self.assertEqual(self.installs(calls), [f"website-dev-ui-polish@{CFG['marketplace']}", f"website-dev-gsap@{CFG['marketplace']}"])
+
+    def test_a_plugin_named_twice_is_installed_once(self):
+        status, out, err, calls = self.run_script("gsap", "website-dev-gsap", "gsap")
+        self.assertEqual(status, 0, err)
+        self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}"])
+
+    def test_an_unknown_name_is_shown_as_typed_and_nothing_is_installed(self):
+        status, out, err, calls = self.run_script("gsap", "website-dev-nope")
+        self.assertEqual(status, 1)
+        self.assertIn("Unknown plugin: website-dev-nope\n", err)
+        self.assertIn("Usage:", err)
+        self.assertEqual(calls, [])   # even the valid first name waits until every name is checked
+
+    def test_a_star_is_a_name_not_a_pattern_for_the_files_in_the_current_folder(self):
+        status, out, err, calls = self.run_script("*")
+        self.assertEqual(status, 1)
+        self.assertIn("Unknown plugin: *\n", err)
+        self.assertNotIn("some-file", err)
+        self.assertEqual(calls, [])
+
+    def test_a_marketplace_that_is_already_added_is_updated_instead(self):
+        add = "plugin marketplace add " + CFG["repo"]
+        status, out, err, calls = self.run_script("gsap", fail=(add,))
+        self.assertEqual(status, 0, err)
+        self.assertEqual(calls[:2], [add, "plugin marketplace update " + CFG["marketplace"]])
+        self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}"])
+
+    def test_a_marketplace_that_cannot_be_added_or_updated_stops_before_any_install(self):
+        status, out, err, calls = self.run_script(
+            "gsap", fail=("plugin marketplace add " + CFG["repo"], "plugin marketplace update " + CFG["marketplace"]))
+        self.assertEqual(status, 1)
+        self.assertIn("Could not add or update the marketplace " + CFG["repo"], err)
+        self.assertEqual(self.installs(calls), [])
+        self.assertNotIn("Done.", out)
+
+    def test_a_failed_install_names_the_plugin_and_stops_there(self):
+        bad = f"plugin install website-dev-ui-polish@{CFG['marketplace']}"
+        status, out, err, calls = self.run_script("gsap", "ui-polish", "design-taste", fail=(bad,))
+        self.assertEqual(status, 1)
+        self.assertIn("Could not install website-dev-ui-polish", err)
+        self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}", f"website-dev-ui-polish@{CFG['marketplace']}"])
+        self.assertNotIn("Done.", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
