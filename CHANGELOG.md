@@ -9,7 +9,7 @@ Scripts, README text and one new docs page only: no skill or plugin changed, and
   removing it (`claude plugin disable`, `claude plugin uninstall`).
 - The README's "Rebuild or contribute" section says what `--check` validates, how to run the tests
   (`python3 -m unittest discover -s scripts`) and which files the build writes (a hand edit to them is lost on the next
-  build), and lists `scripts/readme.py` and both test files in the repository layout. It no longer calls
+  build), and lists `scripts/readme.py` and the three test files in the repository layout. It no longer calls
   `scripts/test_build.py` "standard library only" (it needs PyYAML, like `build.py`) and links the new
   `docs/ADDING_A_PLUGIN.md`, which explains what a plugin folder, its `plugins.json` entry and a `SKILL.md` need.
 - The README skill tables no longer cut a description at "vs.", "e.g." or "i.e." (`ux-settings` and `ux-tooltips` ended
