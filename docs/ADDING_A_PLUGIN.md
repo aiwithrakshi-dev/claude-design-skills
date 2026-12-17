@@ -37,3 +37,23 @@ and 170 in a plugin's README); `docs/SKILLS.md` and `catalog.json` carry the who
 - "Not built": a folder under `plugins/` that `plugins.json` does not list. It is not in the marketplace, `dist/` or the install scripts.
 - "Not a skill": a folder under a plugin's `skills/` without a `SKILL.md`. It is not validated or bundled, but it still ships in its plugin's `.plugin` file.
 - "Out of date" (`--check` only): the generated files that the next build would change. `--check` writes nothing.
+
+## The settings at the top of `scripts/plugins.json`
+
+Next to `plugins`, the file has five keys. The build stops with a message naming the file if one is missing.
+
+- `repo`: `owner/name` of this GitHub repository. It is the `homepage` and `repository` of every `plugin.json`, the link in each
+  plugin's README and NOTICE, the `repository` in `catalog.json`, and the install commands and download links in `README.md`.
+- `marketplace`: the marketplace's name in `.claude-plugin/marketplace.json`, and the `@name` in `claude plugin install
+  website-dev-gsap@name`.
+- `bundle`: the name of the all-in-one plugin, built as `dist/<bundle>.plugin`. It has no folder under `plugins/` and is not in
+  the marketplace.
+- `version`: written into every plugin's `plugin.json`, each plugin entry in the marketplace file, `catalog.json` and the
+  bundle's manifest. Changing it makes `--check` name 17 out-of-date files, and the `.plugin` files in `dist/` carry the old
+  `plugin.json` until the build is run.
+- `packager`: the "Packaged by" credit in each plugin's description and NOTICE, in the marketplace description and as the
+  bundle's author.
+
+`scripts/install-claude-code.sh` and `.ps1` have the repository and marketplace names typed in at the top. `--check` compares
+only their plugin lists, so after changing `repo` or `marketplace` edit both scripts too (`scripts/test_install.py` fails when
+the `.sh` disagrees).
