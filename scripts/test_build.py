@@ -526,6 +526,16 @@ class GeneratedFiles(unittest.TestCase):
         self.assertIn("- **`alpha`**: Does a | b. More text.", doc)  # the full description, not escaped, not cut
 
     @with_fake_config
+    def test_the_intro_explains_run_by_name_and_a_plugin_without_skills_only_when_there_is_one(self):
+        intro = build.skills_doc(self.PER_PLUGIN, 2).split("\n## ")[0]
+        self.assertIn('A skill marked "(run by name only)" is never started by Claude on its own, so call it by name.', intro)
+        self.assertIn("A plugin without skills (a connector) has no section below.", intro)
+        every_plugin_has_skills = {"website-dev-one": FAKE_SKILLS, "website-dev-two": FAKE_SKILLS[:1]}
+        intro = build.skills_doc(every_plugin_has_skills, 3).split("\n## ")[0]
+        self.assertIn("run by name only", intro)
+        self.assertNotIn("without skills", intro)
+
+    @with_fake_config
     def test_generated_files_covers_every_plugin_and_the_three_shared_files(self):
         files = build.generated_files(self.PER_PLUGIN, self.CATALOG, 2)
         self.assertEqual(len(files), 3 * len(FAKE_PLUGINS) + 3)
