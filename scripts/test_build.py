@@ -307,6 +307,42 @@ class ConfigErrors(unittest.TestCase):
         self.assertGreater(checked, 0, "no sample prompt names a skill any more: this test can be removed")
 
 
+class SkillNamesTypedIntoTheDocs(unittest.TestCase):
+    """readme.py and skills_doc() type a few skill names into their text (the example session, the run-by-name examples, the
+    /plugin:skill examples). Unlike the skill tables they are not read from the skills, so an upstream rename or a change to
+    disable-model-invocation would leave them wrong. These tests read the committed README.md, docs/SKILLS.md and catalog.json."""
+
+    def setUp(self):
+        def read(rel):
+            with open(os.path.join(build.ROOT, *rel.split("/")), encoding="utf-8") as f:
+                return f.read()
+        self.readme = read("README.md")
+        self.docs = {"README.md": self.readme, "docs/SKILLS.md": read("docs/SKILLS.md")}
+        self.skills = json.loads(read("catalog.json"))["skills"]
+
+    def test_the_skills_the_example_session_and_tips_name_exist(self):
+        named = [n for m in re.finditer(r"\(loads ([a-z0-9-]+)(?: and ([a-z0-9-]+))?\)", self.readme) for n in m.groups() if n]
+        named += re.findall(r"\brun ([a-z0-9-]+) on it", self.readme)
+        self.assertGreater(len(named), 0, "the README no longer names skills this way: update this test")
+        known = {s["skill"] for s in self.skills}
+        self.assertEqual([n for n in named if n not in known], [])
+
+    def test_the_skills_given_as_run_by_name_examples_are_run_by_name_only(self):
+        m = re.search(r"Examples: ([^\n]*)\.\n", self.readme)
+        self.assertTrue(m, "the README no longer has an 'Examples:' list of run-by-name skills: update this test")
+        named = re.findall(r"`/([a-z0-9-]+)`", m.group(1))
+        self.assertGreater(len(named), 0)
+        manual = {s["skill"] for s in self.skills if s["manual_only"]}
+        self.assertEqual([n for n in named if n not in manual], [])
+
+    def test_the_plugin_and_skill_in_each_call_example_exist(self):
+        known = {s["invoke"] for s in self.skills} | {s["bundle_invoke"] for s in self.skills}
+        for rel, text in self.docs.items():
+            calls = re.findall(r"`(/website-dev-[a-z0-9-]+:[a-z0-9-]+)`", text)
+            self.assertGreater(len(calls), 0, rel)
+            self.assertEqual([c for c in calls if c not in known], [], rel)
+
+
 class InstallScriptErrors(unittest.TestCase):
     PLUGINS = [{"name": "website-dev-gsap"}, {"name": "website-dev-21st"}]
 
