@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Scripts, README text and one new docs page only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
+Scripts, README and docs text and one new docs page only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
 
 - The README's FAQ says how to update an installed plugin in Claude Code (`claude plugin marketplace update` refreshes the
   list, `claude plugin update <plugin>@<marketplace>` updates the plugin) and has a new entry on turning a plugin off or
@@ -11,7 +11,10 @@ Scripts, README text and one new docs page only: no skill or plugin changed, and
   (`python3 -m unittest discover -s scripts`) and which files the build writes (a hand edit to them is lost on the next
   build), and lists `scripts/readme.py` and the three test files in the repository layout. It no longer calls
   `scripts/test_build.py` "standard library only" (it needs PyYAML, like `build.py`) and links the new
-  `docs/ADDING_A_PLUGIN.md`, which explains what a plugin folder, its `plugins.json` entry and a `SKILL.md` need.
+  `docs/ADDING_A_PLUGIN.md`, which explains what a plugin folder, its `plugins.json` entry and a `SKILL.md` need, and what
+  the `repo`, `marketplace`, `bundle`, `version` and `packager` settings in `plugins.json` change.
+- `docs/SKILLS.md` says at the top what "(run by name only)" means (Claude never starts that skill on its own) and that a
+  plugin without skills, the shadcn connector, has no section there.
 - The README skill tables no longer cut a description at "vs.", "e.g." or "i.e." (`ux-settings` and `ux-tooltips` ended
   mid-clause).
 - `install-claude-code.sh` accepts full plugin names (`website-dev-gsap`) as well as short ones (`gsap`), and checks
