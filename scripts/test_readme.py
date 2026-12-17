@@ -134,6 +134,14 @@ class WriteReadme(unittest.TestCase):
         self.assertEqual(len(links), 10)
         self.assertEqual([a for a in links if a not in anchors], [])
 
+    def test_every_link_to_a_section_in_the_text_points_at_a_heading_too(self):
+        # The contents list is checked above; the install steps, "How to use", the FAQ and others link to sections as well.
+        text = self.build()
+        anchors = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^## (.+)$", text, re.M)}
+        links = re.findall(r"\]\(#([^)]+)\)", text)
+        self.assertGreater(len(links), 10, "expected links in the text besides the 10 in the contents list")
+        self.assertEqual(sorted({a for a in links if a not in anchors}), [])
+
     def test_the_install_commands_use_the_repository_and_marketplace_from_the_config(self):
         text = self.build()
         for line in ("/plugin install website-dev-gsap --marketplace someone/some-repo",
