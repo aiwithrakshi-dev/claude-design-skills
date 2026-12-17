@@ -266,7 +266,11 @@ def catalog_json(per_plugin: PerPlugin, catalog: list[dict[str, Any]], total: in
 
 def skills_doc(per_plugin: PerPlugin, total: int) -> str:
     """docs/SKILLS.md: full catalog with full descriptions."""
-    doc = [f"# Full skill catalog ({total} skills)", "", "Every skill in website-dev-skills, grouped by plugin, with its full description.", "Call a skill by name, for example `/website-dev-gsap:gsap-scrolltrigger`, or just describe the task and Claude picks the right one.", ""]
+    doc = [f"# Full skill catalog ({total} skills)", "", "Every skill in website-dev-skills, grouped by plugin, with its full description.", "Call a skill by name, for example `/website-dev-gsap:gsap-scrolltrigger`, or just describe the task and Claude picks the right one."]
+    note = 'A skill marked "(run by name only)" is never started by Claude on its own, so call it by name.'
+    if any(not per_plugin[p["name"]] for p in CFG["plugins"]):
+        note += " A plugin without skills (a connector) has no section below."
+    doc += [note, ""]
     for p in CFG["plugins"]:
         sk = per_plugin[p["name"]]
         if not sk:

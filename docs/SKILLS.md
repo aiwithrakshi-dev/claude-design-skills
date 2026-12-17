@@ -2,6 +2,7 @@
 
 Every skill in website-dev-skills, grouped by plugin, with its full description.
 Call a skill by name, for example `/website-dev-gsap:gsap-scrolltrigger`, or just describe the task and Claude picks the right one.
+A skill marked "(run by name only)" is never started by Claude on its own, so call it by name. A plugin without skills (a connector) has no section below.
 
 ## website-dev-design-taste (1)
 
