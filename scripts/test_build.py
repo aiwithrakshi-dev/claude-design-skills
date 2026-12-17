@@ -291,6 +291,21 @@ class ConfigErrors(unittest.TestCase):
             self.assertEqual(author, p["author"], p["name"])
             self.assertEqual(licence.split(" ")[0], p["license"].split(" ")[0], p["name"])
 
+    def test_a_skill_named_in_a_sample_prompt_is_a_skill_of_that_plugin(self):
+        # Some sample prompts name a skill by hand: "/review-animations", "(refract-liquid-glass)" or "the design-taste-frontend
+        # skill". A skill renamed upstream would leave a prompt in the READMEs that points at nothing. A name in brackets counts
+        # only with a hyphen in it, so a one-word remark such as "(fast)" is not mistaken for a skill; "src/components" is not a name either.
+        reference = re.compile(r"(?<![\w/])/([a-z0-9]+(?:-[a-z0-9]+)*)|\(([a-z0-9]+(?:-[a-z0-9]+)+)\)|\bthe ([a-z0-9]+(?:-[a-z0-9]+)*) skill")
+        checked = 0
+        for p in build.CFG["plugins"]:
+            skills = {s["name"] for s in build.skills_of(os.path.join(build.ROOT, "plugins", p["name"]))}
+            for sample in p["samples"]:
+                for m in reference.finditer(sample):
+                    checked += 1
+                    name = next(g for g in m.groups() if g)
+                    self.assertTrue(name in skills, f"{p['name']}: the sample prompt {sample!r} names the skill {name}, which this plugin does not have")
+        self.assertGreater(checked, 0, "no sample prompt names a skill any more: this test can be removed")
+
 
 class InstallScriptErrors(unittest.TestCase):
     PLUGINS = [{"name": "website-dev-gsap"}, {"name": "website-dev-21st"}]
