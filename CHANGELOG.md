@@ -4,6 +4,8 @@
 
 Scripts, README and docs text and one new docs page only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
 
+- The README's Option 3 says that the one-line `/plugin install` is typed into the Claude Code prompt, not into the shell
+  (it sat in a `bash` block beside shell commands).
 - The README's FAQ says how to update an installed plugin in Claude Code (`claude plugin marketplace update` refreshes the
   list, `claude plugin update <plugin>@<marketplace>` updates the plugin) and has a new entry on turning a plugin off or
   removing it (`claude plugin disable`, `claude plugin uninstall`).

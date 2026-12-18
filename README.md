@@ -69,9 +69,9 @@ The plugin is saved to your account, so it also appears in Cowork and in Claude 
 
 ### Option 3: Claude Code (terminal, VS Code, JetBrains)
 
-On Claude Code 2.1.275 or later, one line installs a plugin straight from this repo:
+On Claude Code 2.1.275 or later, one line installs a plugin straight from this repo. It is a Claude Code command: type it into the Claude Code prompt, not into your shell.
 
-```bash
+```text
 /plugin install website-dev-gsap --marketplace aiwithrakshi-dev/claude-design-skills
 ```
 
