@@ -1,4 +1,5 @@
-"""Tests for scripts/install-claude-code.sh: its --help, how it reads plugin names, and what it does when a step fails.
+"""Tests for scripts/install-claude-code.sh: its --help, how it reads plugin names, and what it does when a step fails; and for
+scripts/install-claude-code.ps1, which cannot be run without PowerShell, a check that the names typed at its top are plugins.json's.
 Run from the repository root:
 
     python3 -m unittest discover -s scripts -p "test_*.py"
@@ -9,6 +10,7 @@ no bash (Windows without Git Bash or WSL). Only the standard library is used.
 """
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -129,6 +131,30 @@ class InstallScript(unittest.TestCase):
         self.assertIn("Could not install website-dev-ui-polish", err)
         self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}", f"website-dev-ui-polish@{CFG['marketplace']}"])
         self.assertNotIn("Done.", out)
+
+
+class PowerShellScript(unittest.TestCase):
+    """install-claude-code.ps1 is read as text: the repository and marketplace names typed at its top must be the ones in plugins.json
+    (the .sh is covered by the tests above), and it must install from that marketplace in the form the .sh and the README use."""
+
+    def setUp(self):
+        with open(os.path.join(HERE, "install-claude-code.ps1"), encoding="utf-8") as f:
+            self.text = f.read()
+
+    def value(self, variable):
+        """The text of `$variable = "..."` in the script."""
+        m = re.search(r'^\$' + variable + r' = "([^"]*)"', self.text, re.M)
+        self.assertIsNotNone(m, f"no ${variable} = \"...\" line in install-claude-code.ps1")
+        return m.group(1)
+
+    def test_the_repository_and_marketplace_are_the_ones_in_plugins_json(self):
+        self.assertEqual(self.value("Repo"), CFG["repo"])
+        self.assertEqual(self.value("Market"), CFG["marketplace"])
+
+    def test_it_adds_the_marketplace_and_installs_website_dev_plugins_from_it(self):
+        self.assertIn("claude plugin marketplace add $Repo", self.text)
+        self.assertIn("claude plugin marketplace update $Market", self.text)
+        self.assertIn('claude plugin install "website-dev-$p@$Market"', self.text)
 
 
 if __name__ == "__main__":

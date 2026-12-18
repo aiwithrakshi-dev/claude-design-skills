@@ -56,7 +56,7 @@ Next to `plugins`, the file has five keys. The build stops with a message naming
 
 `scripts/install-claude-code.sh` and `.ps1` have the repository and marketplace names typed in at the top. `--check` compares
 only their plugin lists, so after changing `repo` or `marketplace` edit both scripts too (`scripts/test_install.py` fails when
-the `.sh` disagrees).
+either script disagrees).
 
 ## A connector, and what NOTICE.md says
 
