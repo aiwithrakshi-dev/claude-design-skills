@@ -33,7 +33,7 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     L = []
     a = L.append
 
-    a(f"# website-dev-skills")
+    a("# website-dev-skills")
     a("")
     a(f"**{total} open-source skills that teach Claude to design and build better websites**: design taste, UI polish, UX, animation (GSAP, Framer Motion, Emil Kowalski), 3D and WebGL effects, React components and presentations, packaged as ready-to-install Claude plugins.")
     a("")
@@ -222,7 +222,7 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     a("")
     a("**Who wrote the skills?** The original authors in the [credits](#credits-and-licenses). This repository collects them, fixes descriptions so they pass Claude's validator, renames the plugins consistently, and adds install files, docs and scripts. Each plugin's `NOTICE.md` lists exactly what changed.")
     a("")
-    a(f"**All-in-one or separate plugins?** The bundle is the quickest way to try everything. Separate plugins are better for daily use: fewer skills means Claude picks the right one more reliably, and you can turn groups on and off.")
+    a("**All-in-one or separate plugins?** The bundle is the quickest way to try everything. Separate plugins are better for daily use: fewer skills means Claude picks the right one more reliably, and you can turn groups on and off.")
     a("")
     a(f"**Do {total} skills slow Claude down?** Claude only reads a skill's short description until a task needs it, then loads the full instructions. Still, if you see the wrong skill being picked, install fewer plugins.")
     a("")
