@@ -57,6 +57,9 @@ Scripts, README and docs text and one new docs page only: no skill or plugin cha
   passing it into the catalog as `str()` of it.
 - `install-claude-code.sh` installs a plugin once when its name is given twice, and reports a name such as `'*'` as typed
   instead of expanding it to the files in the current folder.
+- `python3 scripts/readme.py` run on its own stops with a message that it has no command line (it only defines
+  `write_readme()`, which `build.py` calls at the end of a full build) and exits 1. It used to do nothing and exit 0, so
+  `README.md` looked regenerated when it was not.
 
 ## 1.0.0 (2026-11-26)
 
