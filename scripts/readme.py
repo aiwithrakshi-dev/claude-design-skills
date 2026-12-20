@@ -290,3 +290,9 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     a("")
     with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as out:
         out.write("\n".join(L))
+
+
+if __name__ == "__main__":
+    # Run on its own it used to do nothing and exit 0, so README.md looked regenerated when it was not.
+    raise SystemExit("scripts/readme.py has no command line: it only defines write_readme(), which scripts/build.py calls at the end of a full build "
+                     "(python3 scripts/build.py, which also rebuilds dist/). Nothing was written.")

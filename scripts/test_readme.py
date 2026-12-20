@@ -9,6 +9,7 @@ nothing in the repository is written or rebuilt, and nothing needs PyYAML or the
 """
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -175,6 +176,23 @@ class WriteReadme(unittest.TestCase):
     def test_the_single_plugin_files_are_only_linked_not_read(self):
         os.remove(os.path.join(self.root, "dist", "p-one.plugin"))
         self.assertIn("raw/main/dist/p-one.plugin", self.build())
+
+
+class RunOnItsOwn(unittest.TestCase):
+    """`python3 scripts/readme.py` is not a command: it must say so and leave README.md alone, not exit 0 in silence."""
+
+    def test_it_says_that_build_py_writes_the_readme_and_exits_1_without_touching_it(self):
+        here = os.path.dirname(os.path.abspath(__file__)); readme = os.path.join(here, "..", "README.md")
+        with open(readme, "rb") as f: before = f.read()
+        r = subprocess.run([sys.executable, os.path.join(here, "readme.py")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1); self.assertEqual(r.stdout, "")
+        self.assertIn("has no command line", r.stderr); self.assertIn("python3 scripts/build.py", r.stderr); self.assertIn("Nothing was written", r.stderr)
+        with open(readme, "rb") as f: self.assertEqual(f.read(), before)
+
+    def test_importing_it_still_prints_and_exits_nothing(self):
+        r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import readme; print('ok')" % os.path.dirname(os.path.abspath(__file__))],
+                           capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "ok\n", ""))
 
 
 if __name__ == "__main__":
