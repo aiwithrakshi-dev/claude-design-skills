@@ -312,14 +312,18 @@ PLUGIN_KEYS = ("name", "title", "author", "license", "upstream", "best_for", "ca
 
 
 def config_errors() -> list[str]:
-    """Missing plugins.json keys, and a plugin listed twice. --check used to pass without the keys (the build then stopped
-    with a KeyError) and counted a duplicate as another plugin, or blamed it on "skill names repeat across plugins"."""
+    """Missing plugins.json keys, samples that are not a list of text, and a plugin listed twice. --check used to pass without
+    the keys (the build then stopped with a KeyError), let "samples": "one prompt" through (one README bullet per letter) and
+    counted a duplicate as another plugin, or blamed it on "skill names repeat across plugins"."""
     errors = []
     seen = set()
     for i, p in enumerate(CFG["plugins"], 1):
         missing = [k for k in PLUGIN_KEYS if k not in p]
         if missing:
             errors.append(f"scripts/plugins.json: plugin {p.get('name') or '#' + str(i)} has no {', '.join(missing)}")
+        samples = p.get("samples")
+        if "samples" in p and not (isinstance(samples, list) and all(isinstance(x, str) for x in samples)):
+            errors.append(f"scripts/plugins.json: plugin {p.get('name') or '#' + str(i)}: samples must be a list of prompts")
         name = p.get("name")
         if name and name in seen:
             errors.append(f"scripts/plugins.json: plugin {name} is listed more than once")

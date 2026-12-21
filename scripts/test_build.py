@@ -33,7 +33,7 @@ def skill_md(name="my-skill", description="Does a thing."):
     return f"---\nname: {name}\ndescription: {description}\n---\nBody.\n"
 
 
-FULL_PLUGIN = {k: "x" for k in build.PLUGIN_KEYS}
+FULL_PLUGIN = {**{k: "x" for k in build.PLUGIN_KEYS}, "samples": ["x"]}
 
 
 class TextHelpers(unittest.TestCase):
@@ -262,12 +262,18 @@ class ConfigErrors(unittest.TestCase):
         self.assertEqual(self.errors([entry]), ["scripts/plugins.json: plugin x has no category, samples"])
 
     def test_an_entry_without_a_name_is_named_by_its_position(self):
-        entry = {k: "x" for k in build.PLUGIN_KEYS if k != "name"}
+        entry = {k: v for k, v in FULL_PLUGIN.items() if k != "name"}
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one"), entry]), ["scripts/plugins.json: plugin #2 has no name"])
 
     def test_a_plugin_listed_twice_is_reported_once_per_repeat(self):
         errors = self.errors([dict(FULL_PLUGIN, name="one")] * 3)
         self.assertEqual(errors, ["scripts/plugins.json: plugin one is listed more than once"] * 2)
+
+    def test_samples_that_are_one_string_or_not_text_are_refused(self):
+        for samples in ("Make a hero", [1], None):
+            with self.subTest(samples=samples):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", samples=samples)]),
+                                 ["scripts/plugins.json: plugin one: samples must be a list of prompts"])
 
     def test_the_real_plugins_json_is_clean(self):
         self.assertEqual(build.config_errors(), [])
