@@ -109,6 +109,12 @@ class InstallScript(unittest.TestCase):
         self.assertNotIn("some-file", err)
         self.assertEqual(calls, [])
 
+    def test_empty_names_do_not_fall_back_to_installing_everything(self):
+        for args in (("",), ("", ""), ("  ",)):
+            status, out, err, calls = self.run_script(*args)
+            self.assertEqual((status, out, calls), (1, "", []), args)
+            self.assertIn("is empty, so nothing was installed", err)
+
     def test_a_marketplace_that_is_already_added_is_updated_instead(self):
         add = "plugin marketplace add " + CFG["repo"]
         status, out, err, calls = self.run_script("gsap", fail=(add,))
