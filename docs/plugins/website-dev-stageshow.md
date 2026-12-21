@@ -1,0 +1,27 @@
+# website-dev-stageshow: what it needs, and brand artwork
+
+One skill, `stageshow`, by Benji Taylor ([benjitaylor/skills](https://github.com/benjitaylor/skills)): a React kit, examples and a preview
+"playground" for faux product UI, plus scripts that film a scene in a browser and check it.
+
+## To use the kit in a project
+
+Claude copies `kit/` into your project. It needs React 18 or later, `react-dom` and `lucide-react`. Its components import
+their own CSS and it uses no animation library.
+
+## To preview and film
+
+| Task | Needs |
+|---|---|
+| `npm install`, then `npm run dev` in the skill folder | Node 20.19 or later and network access. |
+| `node scripts/film.mjs <url> ...` | `playwright-core` and an installed Google Chrome, or `CHROME_PATH` pointing to a Chrome or Chromium binary. |
+
+On macOS and Linux `npm run dev` serves the preview through [portless](https://www.npmjs.com/package/portless) at
+`http://stageshow.localhost:1355` (an optional dependency: if npm skipped it, run `npm install --include=optional`). On
+Windows it starts Vite directly and prints the address. The playground does not fetch fonts or photographs from outside.
+
+## Product names and artwork
+
+The examples imitate real products and the kit includes brand artwork (`kit/brands/`) and app icons
+(`assets/app-icons.ts`). Those names and marks stay with their owners: the skill's MIT license grants no trademark rights,
+and the app icons are not covered by it at all. Check that you may use a mark before it appears on your site. See the
+skill's `NOTICE.md` and `kit/brands/SOURCES.md` for where each file came from.
