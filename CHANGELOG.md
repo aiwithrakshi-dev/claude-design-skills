@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-Scripts, README and docs text and one new docs page only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
+Scripts, README and docs only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
+
+- New pages in [`docs/plugins/`](docs/plugins/README.md) say what eight plugins run, need, write and publish before you
+  install them: `website-dev-21st`, `website-dev-design-taste`, `website-dev-dimensional-drawing`,
+  `website-dev-frontend-slides`, `website-dev-mengto-collection`, `website-dev-oil-ui`, `website-dev-stageshow` and
+  `website-dev-ui-polish`. `docs/ADDING_A_PLUGIN.md` says when a new plugin needs one.
+- `install-claude-code.sh` stops with the usage when it is given an empty plugin name, such as an unset variable in quotes.
+  It used to install every plugin.
+- `build.py --check` fails when a plugin's `samples` is not a list of text. A single string passed, and the build wrote one
+  README bullet for each letter.
 
 - The README's Option 3 says that the one-line `/plugin install` is typed into the Claude Code prompt, not into the shell
   (it sat in a `bash` block beside shell commands).
