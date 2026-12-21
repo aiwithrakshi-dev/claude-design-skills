@@ -1,0 +1,27 @@
+# website-dev-frontend-slides: what it runs on your machine
+
+One skill, `frontend-slides`, which writes HTML presentations. Making a deck needs nothing installed. Its three helper
+scripts, in `plugins/website-dev-frontend-slides/skills/frontend-slides/scripts/`, do more.
+
+| Script | Needs | What it does |
+|---|---|---|
+| `extract-pptx.py <input.pptx> [output_dir]` | Python with `pip install python-pptx` | Reads a PowerPoint file. Writes its pictures to `assets/` and its text and notes to `extracted-slides.json`, in `output_dir` (default: the current folder) |
+| `export-pdf.sh <deck.html> [out.pdf] [--compact]` | Node.js | Screenshots every `.slide` element at 1920×1080 (`--compact`: 1280×720) and makes a PDF, then opens it. Each run installs Playwright and Chromium into a temporary folder and deletes it afterwards |
+| `deploy.sh <folder or deck.html>` | Node.js and a Vercel account | Publishes the deck with `vercel deploy --yes --prod` to a public URL. Runs `npm install -g vercel` if the Vercel CLI cannot be run |
+
+## Before you publish a deck
+
+- Given a folder, `deploy.sh` uploads the whole folder. Keep notes, sources and other private files out of it.
+- Given a single HTML file, it copies the files the page points to with `src`, `href` or `url()`, plus an `assets/` folder
+  next to it.
+- To take a deck down, delete its project at [vercel.com/dashboard](https://vercel.com/dashboard).
+
+## Before you export a PDF
+
+While `export-pdf.sh` runs, it serves the deck's folder from a small web server that listens on every network interface and
+does not block `..` in request paths. Another device that can reach your computer could read files outside the folder
+during the export. Run it only on a network you trust.
+
+## Network use
+
+The bundled templates load their fonts from Google Fonts or Fontshare, so a deck opened offline falls back to other fonts.
