@@ -1,0 +1,34 @@
+# website-dev-mengto-collection: what some skills need and do
+
+223 skills. Most only guide the code Claude writes. The ones below also need tools or accounts, spend money, or publish.
+The same skills are in the all-in-one bundle.
+
+## Publishing without a prompt
+
+- `workflow-ship-change` can be started by Claude on its own at the end of a change. It tells Claude that pushing to the
+  project's repository and publishing its live site are already authorised, so it does not ask first, except for the cases
+  its guardrails list (such as an upload over 50 MB or a force-push). Read it before you install this plugin in a project
+  with a live site, and give your own rule in the project's `AGENTS.md`, which the skill says wins.
+- `publish-project-to-github` creates a repository and can turn on GitHub Pages.
+
+## Accounts and paid services
+
+| Service | Skills that use it |
+|---|---|
+| ElevenLabs (`ELEVENLABS_API_KEY`) | `create-ai-avatar`, `digital-twin`, `elevenlabs-tts`, `html-reel` |
+| HeyGen (`HEYGEN_API_KEY`) | `create-ai-avatar` |
+| Fil (fil.design) | among others `digital-twin`, `html-reel`, `html-demo`, `making-of-film`, `url-to-motion-design` |
+| Higgsfield | among others `genjutsu-scene`, `room-short-9x16`, `long-video-to-short` |
+
+Generating voice, images or video on these services uses your credits or balance.
+
+## Local tools
+
+- ffmpeg: the video, capture and reel skills, such as `browser-video-recording`, `html-reel` and `long-video-to-short`.
+- `digital-twin` also lists `whisper-cli`, Python 3.12 and Swift (macOS only) among its local tools.
+- Many skills ship their own scripts in a `scripts/` folder. Read a script before you let Claude run it.
+
+## Written for one person's setup
+
+The collection comes from Meng To's own workflow. Some skills refer to his voice, projects or private skills (names
+starting `meng-`), which are not included. Bring your own accounts and assets.
