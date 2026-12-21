@@ -1,0 +1,31 @@
+# website-dev-21st: account, costs and what gets published
+
+8 skills from [21st.dev](https://21st.dev). The plugin ships no scripts and no MCP server: the skills drive the `21st`
+command line (`npx @21st-dev/cli`, which needs Node.js and network access and takes the current release) or the 21st MCP
+tools if you have connected them yourself.
+
+## Account and costs
+
+- Search and previews are free. Getting a component's **code** has a daily quota on the free tier.
+- **21st AI generation** (`generate`, `iterate`) needs AI enabled on the account and spends AI credits.
+- Sign in with `npx @21st-dev/cli login`, which saves a token in `~/.config/21st/auth.json`, or pass an API key with
+  `--api-key`, `TWENTYFIRST_TOKEN` or `API_KEY_21ST`. Publishing a theme and managing themes or templates need an API key.
+  Keep the key out of your repository.
+
+## What changes on your machine
+
+| Command the skills use | Effect |
+|---|---|
+| `21st add <user>/<slug>` | Writes `components/ui/<slug>.tsx` and installs its npm dependencies with your package manager. |
+| `21st init --client <name> --write` | Writes the MCP configuration for that client. |
+| `21st install-skill` | Installs the 21st skills globally, apart from this plugin. |
+
+The `21st-ui-*` skills also read your design context from `.21st/design.json`, and can record a chosen direction there.
+
+## What becomes public
+
+Publishing is the part to check before you say yes:
+
+- `21st publish` of a component is **public by default**; `--private` keeps it in your team library.
+- A theme published by `21st-design-sync` is public at once. There is no private or unlisted option for themes.
+- `21st delete` needs `--yes`. It hides a component or a theme (both reversible), and **permanently deletes a template**.
