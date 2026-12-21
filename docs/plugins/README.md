@@ -10,15 +10,15 @@ publish things. Each page below says what a plugin needs and what to watch for.
 | [`website-dev-dimensional-drawing`](website-dev-dimensional-drawing.md) | Rendering the film outside claude.ai needs ffmpeg and downloads Chromium. |
 | [`website-dev-frontend-slides`](website-dev-frontend-slides.md) | Its deploy script publishes your deck at a public URL. |
 | [`website-dev-mengto-collection`](website-dev-mengto-collection.md) | Written for its author's setup; one skill says to push and publish without asking. |
+| [`website-dev-motion-design`](website-dev-motion-design.md) | Suggests connecting LottieFiles' hosted Creator MCP when you ask for a video or Lottie file. |
 | [`website-dev-oil-ui`](website-dev-oil-ui.md) | Optional image generation spends paid credits; checks for updates online. |
 | [`website-dev-stageshow`](website-dev-stageshow.md) | Filming needs Chrome; includes brand artwork the MIT license does not cover. |
 | [`website-dev-ui-polish`](website-dev-ui-polish.md) | Runs `npx` packages and can fetch further skills from a registry. |
 
 ## Plugins without a page
 
-`website-dev-emil-motion`, `website-dev-framer-motion`, `website-dev-gsap`, `website-dev-interface-guidelines`,
-`website-dev-motion-design` and `website-dev-ux-product` ship no scripts, hooks or servers: they are instructions and
-reference files. Claude may still install ordinary npm packages in your project while following them.
+`website-dev-emil-motion`, `website-dev-framer-motion`, `website-dev-gsap`, `website-dev-interface-guidelines` and
+`website-dev-ux-product` ship no scripts, hooks or servers: they are instructions and reference files. Claude may still install ordinary npm packages in your project while following them.
 
 `website-dev-shadcn-mcp` has no skills: it starts `npx shadcn@latest mcp` on your computer. Its
 [own README](../../plugins/website-dev-shadcn-mcp/README.md) covers what that needs.
