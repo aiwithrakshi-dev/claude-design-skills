@@ -16,6 +16,10 @@ Everything the build writes (each plugin's `.claude-plugin/plugin.json`, `README
 3. Add the short name (the plugin name without `website-dev-`) to `ALL` in `scripts/install-claude-code.sh` and to `$All` in
    `scripts/install-claude-code.ps1`. `--check` fails when either list differs from `plugins.json`.
 4. Run `python3 scripts/build.py --check`, fix what it reports, then `python3 scripts/build.py`.
+5. If the plugin runs scripts, declares hooks, calls an outside service, spends money or can publish anything, add a page
+   for it in [`docs/plugins/`](plugins/README.md) and a row in that folder's index. These pages are written by hand: the
+   build does not make or check them. Look for `hooks:` and `allowed-tools:` in each `SKILL.md`'s frontmatter as well as
+   for script files.
 
 If a plugin's `title` quotes a skill count, as `Meng To Collection (223 skills)` does, that number is typed by hand: a test
 fails when it no longer matches the plugin's folder.
