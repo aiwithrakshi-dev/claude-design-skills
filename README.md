@@ -843,6 +843,7 @@ catalog.json                      the same list as data (plugin, skill, how to c
 scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)
 scripts/build.py                  validator and builder
 scripts/test_build.py             tests for the validator's checks (needs PyYAML, like build.py)
+scripts/test_build_main.py        tests for a whole build in a temporary folder: dist/, the bundle and what --check leaves alone
 scripts/test_readme.py            tests for readme.py (standard library only)
 scripts/test_install.py           tests for install-claude-code.sh (standard library only; needs bash)
 scripts/readme.py                 writes this README.md (build.py runs it)

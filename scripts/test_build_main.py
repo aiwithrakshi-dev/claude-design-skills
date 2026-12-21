@@ -1,0 +1,113 @@
+"""Tests for main() in scripts/build.py, run on a throwaway repository: what ends up in the all-in-one bundle and in
+dist/, and that --check and a failed validation write nothing. test_build.py covers the helpers. Run from the repository
+root:
+
+    python3 -m unittest discover -s scripts -p "test_*.py"
+
+The settings build.py reads at import (its folders and plugins.json) are pointed at a temporary folder. The install
+scripts and README.md have their own tests, so their two steps are stubbed.
+"""
+import io
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build  # noqa: E402
+import readme  # noqa: E402
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def entry(short):
+    return {"name": f"website-dev-{short}", "title": short, "author": "A", "license": "MIT", "upstream": "a/b",
+            "best_for": "Testing.", "category": "UI", "samples": ["Try it."]}
+
+
+class Main(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        alpha = os.path.join(self.root, "plugins", "website-dev-alpha")
+        write(os.path.join(alpha, "LICENSE"), "MIT")
+        for name in ("one", "two"):
+            write(os.path.join(alpha, "skills", name, "SKILL.md"), f"---\nname: {name}\ndescription: Does {name}.\n---\nBody.\n")
+        write(os.path.join(self.root, "plugins", "website-dev-shadcn-mcp", ".mcp.json"), "{}")   # a connector: no skills, no LICENSE
+        for rel in build.BUNDLE_ROOT_FILES:
+            write(os.path.join(self.root, rel), rel)
+        cfg = {**build.CFG, "plugins": [entry("alpha"), entry("shadcn-mcp")]}
+        for target, name, value in (
+                (build, "ROOT", self.root), (build, "CFG", cfg), (build, "PLUGINS_DIR", os.path.join(self.root, "plugins")),
+                (build, "DIST", os.path.join(self.root, "dist")), (build, "BUILD", os.path.join(self.root, "build")),
+                (build, "CHECK_ONLY", False), (build, "install_script_errors", lambda: []),
+                (readme, "write_readme", mock.Mock())):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_main(self):
+        """(exit code or None, what was printed)."""
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out):
+            try:
+                build.main()
+            except SystemExit as e:
+                return e.code, out.getvalue()
+        return None, out.getvalue()
+
+    def listing(self):
+        """Every file under the temporary repository, as paths from its root."""
+        return sorted(os.path.relpath(os.path.join(r, f), self.root) for r, _, fs in os.walk(self.root) for f in fs)
+
+    def zipped(self, name):
+        with zipfile.ZipFile(os.path.join(self.root, "dist", name + ".plugin")) as z:
+            return set(z.namelist())
+
+    def test_dist_holds_one_archive_per_plugin_and_the_bundle(self):
+        code, out = self.run_main()
+        self.assertIsNone(code, out)
+        self.assertEqual(sorted(os.listdir(os.path.join(self.root, "dist"))),
+                         sorted(["website-dev-alpha.plugin", "website-dev-shadcn-mcp.plugin", build.BUNDLE + ".plugin"]))
+        self.assertIn("2 skills in " + build.BUNDLE, out)
+
+    def test_the_bundle_takes_the_skills_licences_and_root_files_but_not_the_connector(self):
+        self.run_main()
+        names = self.zipped(build.BUNDLE)
+        for wanted in ("skills/one/SKILL.md", "skills/two/SKILL.md", "licenses/website-dev-alpha.LICENSE",
+                       "licenses/website-dev-alpha.NOTICE.md", ".claude-plugin/plugin.json", "README.md", *build.BUNDLE_ROOT_FILES):
+            self.assertIn(wanted, names)
+        self.assertNotIn(".mcp.json", names)
+        self.assertIn(".mcp.json", self.zipped("website-dev-shadcn-mcp"))
+
+    def test_the_scratch_build_folder_is_removed(self):
+        self.run_main()
+        self.assertFalse(os.path.exists(os.path.join(self.root, "build")))
+
+    def test_check_writes_nothing_and_names_what_a_build_would_change(self):
+        before = self.listing()
+        with mock.patch.object(build, "CHECK_ONLY", True):
+            code, out = self.run_main()
+        self.assertIsNone(code, out)
+        self.assertIn("Out of date", out)
+        self.assertEqual(self.listing(), before)
+
+    def test_a_skill_that_fails_validation_stops_the_build_before_it_writes(self):
+        write(os.path.join(self.root, "plugins", "website-dev-alpha", "skills", "two", "SKILL.md"),
+              "---\nname: other\ndescription: Does two.\n---\n")
+        before = self.listing()
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("VALIDATION FAILED", out)
+        self.assertEqual(self.listing(), before)
+
+
+if __name__ == "__main__":
+    unittest.main()
