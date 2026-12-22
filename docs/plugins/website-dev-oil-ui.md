@@ -24,6 +24,10 @@ and have enough balance. To use Claude's own image tool instead, run `node scrip
 The skill may run the update check when it loads. The check reads the public version list from `ui.oiloil.org`, at most once
 every 10 minutes, and uploads nothing from your project. It updates the skill only when run with `--update`.
 
+The skill's `allowed-tools` pre-approve exactly these commands, so Claude Code runs them without asking while the skill is
+active: `sh *check_update.sh*`, `python3 *check_update.py*`, `python *check_update.py*` and `py -3 *check_update.py*`.
+The skill pre-approves nothing else.
+
 - `OIL_NO_UPDATE_CHECK=1` turns the check off.
 - `OIL_NO_AUTO_UPDATE=1` limits it to a notice.
 
