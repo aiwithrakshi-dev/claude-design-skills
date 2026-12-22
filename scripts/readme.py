@@ -30,7 +30,7 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     bundle = cfg["bundle"]
     plugins = cfg["plugins"]
     size = lambda f: os.path.getsize(os.path.join(root, "dist", f)) / 1e6
-    L = []
+    L: list[str] = []
     a = L.append
 
     a("# website-dev-skills")
