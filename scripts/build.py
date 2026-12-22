@@ -490,10 +490,10 @@ def main() -> None:
         "license": "MIT",
         "keywords": ["website", "frontend", "design", "ui", "ux", "animation", "gsap", "framer-motion", "threejs"],
     }
-    with open(os.path.join(bdir, ".claude-plugin", "plugin.json"), "w", encoding="utf-8") as f:
-        json.dump(bundle_manifest, f, indent=2, ensure_ascii=False)
-    with open(os.path.join(bdir, "README.md"), "w", encoding="utf-8") as f:
-        f.write(f"# {BUNDLE}\n\nAll {bundle_count} skills from {REPO_URL} in one plugin. Every skill keeps its original author's license; see `licenses/` and `THIRD_PARTY_NOTICES.md`.\n")
+    with open(os.path.join(bdir, ".claude-plugin", "plugin.json"), "w", encoding="utf-8") as out:
+        json.dump(bundle_manifest, out, indent=2, ensure_ascii=False)
+    with open(os.path.join(bdir, "README.md"), "w", encoding="utf-8") as out:
+        out.write(f"# {BUNDLE}\n\nAll {bundle_count} skills from {REPO_URL} in one plugin. Every skill keeps its original author's license; see `licenses/` and `THIRD_PARTY_NOTICES.md`.\n")
 
     for rel in (".claude-plugin/marketplace.json", "catalog.json", "docs/SKILLS.md"):
         write_text(rel, files[rel])
