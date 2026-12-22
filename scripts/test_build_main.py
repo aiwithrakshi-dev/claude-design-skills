@@ -9,6 +9,7 @@ scripts and README.md have their own tests, so their two steps are stubbed.
 """
 import io
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -107,6 +108,21 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("VALIDATION FAILED", out)
         self.assertEqual(self.listing(), before)
+
+    def test_a_plugin_folder_that_is_listed_but_missing_stops_the_build(self):
+        shutil.rmtree(os.path.join(self.root, "plugins", "website-dev-alpha"))
+        before = self.listing()
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("missing plugin folder: plugins/website-dev-alpha", out)
+        self.assertEqual(self.listing(), before)
+
+    def test_a_plugin_without_a_licence_stops_the_build_but_the_connector_needs_none(self):
+        os.remove(os.path.join(self.root, "plugins", "website-dev-alpha", "LICENSE"))
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("plugins/website-dev-alpha: LICENSE file is missing", out)
+        self.assertNotIn("website-dev-shadcn-mcp: LICENSE", out)
 
 
 if __name__ == "__main__":
