@@ -4,10 +4,10 @@
 
 Scripts, README and docs only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
 
-- New pages in [`docs/plugins/`](docs/plugins/README.md) say what eight plugins run, need, write and publish before you
+- New pages in [`docs/plugins/`](docs/plugins/README.md) say what nine plugins run, need, write and publish before you
   install them: `website-dev-21st`, `website-dev-design-taste`, `website-dev-dimensional-drawing`,
-  `website-dev-frontend-slides`, `website-dev-mengto-collection`, `website-dev-oil-ui`, `website-dev-stageshow` and
-  `website-dev-ui-polish`. `docs/ADDING_A_PLUGIN.md` says when a new plugin needs one.
+  `website-dev-frontend-slides`, `website-dev-mengto-collection`, `website-dev-motion-design`, `website-dev-oil-ui`,
+  `website-dev-stageshow` and `website-dev-ui-polish`. `docs/ADDING_A_PLUGIN.md` says when a new plugin needs one.
 - `install-claude-code.sh` stops with the usage when it is given an empty plugin name, such as an unset variable in quotes.
   It used to install every plugin.
 - `build.py --check` fails when a plugin's `samples` is not a list of text. A single string passed, and the build wrote one
@@ -20,7 +20,7 @@ Scripts, README and docs only: no skill or plugin changed, and the files in `dis
   removing it (`claude plugin disable`, `claude plugin uninstall`).
 - The README's "Rebuild or contribute" section says what `--check` validates, how to run the tests
   (`python3 -m unittest discover -s scripts`) and which files the build writes (a hand edit to them is lost on the next
-  build), and lists `scripts/readme.py` and the three test files in the repository layout. It no longer calls
+  build), and lists `scripts/readme.py` and the four test files in the repository layout. It no longer calls
   `scripts/test_build.py` "standard library only" (it needs PyYAML, like `build.py`) and links the new
   `docs/ADDING_A_PLUGIN.md`, which explains what a plugin folder, its `plugins.json` entry and a `SKILL.md` need, and what
   the `repo`, `marketplace`, `bundle`, `version` and `packager` settings in `plugins.json` change.
