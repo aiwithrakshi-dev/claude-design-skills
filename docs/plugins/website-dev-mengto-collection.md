@@ -29,6 +29,11 @@ The same skills are in the all-in-one bundle.
 
 Generating voice, images or video on these services uses your credits or balance.
 
+`create-ai-avatar` uploads your own footage (up to 200 MB) to HeyGen to train a digital twin, which its SKILL.md prices at about $2.13
+and says to confirm with you first, and it clones your voice on ElevenLabs. It and `elevenlabs-tts` read the API keys from the
+environment or from `.env.local` / the nearest `.env` file. Only use footage of yourself or of someone who agreed: the skill says the
+consent is on you.
+
 ## Local tools
 
 - ffmpeg: the video, capture and reel skills, such as `browser-video-recording`, `html-reel` and `long-video-to-short`.
