@@ -6,7 +6,7 @@ scripts, in `plugins/website-dev-frontend-slides/skills/frontend-slides/scripts/
 | Script | Needs | What it does |
 |---|---|---|
 | `extract-pptx.py <input.pptx> [output_dir]` | Python with `pip install python-pptx` | Reads a PowerPoint file. Writes its pictures to `assets/` and its text and notes to `extracted-slides.json`, in `output_dir` (default: the current folder) |
-| `export-pdf.sh <deck.html> [out.pdf] [--compact]` | Node.js | Screenshots every `.slide` element at 1920×1080 (`--compact`: 1280×720) and makes a PDF, then opens it. Each run installs Playwright and Chromium into a temporary folder and deletes it afterwards |
+| `export-pdf.sh <deck.html> [out.pdf] [--compact]` | Node.js | Screenshots every `.slide` element at 1920×1080 (`--compact`: 1280×720) and makes a PDF, then opens it. Each run installs the Playwright npm package into a temporary folder and deletes that afterwards; the Chromium browser it downloads (`npx playwright install chromium`) goes to Playwright's own per-user cache, outside that folder, and stays there for later runs |
 | `deploy.sh <folder or deck.html>` | Node.js and a Vercel account | Publishes the deck with `vercel deploy --yes --prod` to a public URL. Runs `npm install -g vercel` if the Vercel CLI cannot be run |
 
 ## Before you publish a deck
