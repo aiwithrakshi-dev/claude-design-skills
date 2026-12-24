@@ -6,7 +6,8 @@ tools if you have connected them yourself.
 
 ## Account and costs
 
-- Search and previews are free. Getting a component's **code** has a daily quota on the free tier.
+- Search and previews are free. Getting a component's **code** has a daily quota on the free tier (the `21st-ui` skill says 2 installs
+  a day), and a paid component returns its code only after you unlock it.
 - **21st AI generation** (`generate`, `iterate`) needs AI enabled on the account and spends AI credits.
 - Sign in with `npx @21st-dev/cli login`, which saves a token in `~/.config/21st/auth.json`, or pass an API key with
   `--api-key`, `TWENTYFIRST_TOKEN` or `API_KEY_21ST`. Publishing a theme and managing themes or templates need an API key.
