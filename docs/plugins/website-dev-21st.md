@@ -19,6 +19,8 @@ tools if you have connected them yourself.
 | `21st add <user>/<slug>` | Writes `components/ui/<slug>.tsx` and installs its npm dependencies with your package manager. |
 | `21st init --client <name> --write` | Writes the MCP configuration for that client. |
 | `21st install-skill` | Installs the 21st skills globally, apart from this plugin. |
+| `21st init --design-context` | Creates the design context the `21st-ui-*` skills read (`.21st/design.json`, `.21st/DESIGN.md`) when neither exists. |
+| `21st review <path> --fix` | Edits your files in place, for the fixes `21st-ui-review` calls deterministic. Check the diff. |
 
 The `21st-ui-*` skills also read your design context from `.21st/design.json`, and can record a chosen direction there.
 
