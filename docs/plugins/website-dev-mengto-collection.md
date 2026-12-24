@@ -10,6 +10,13 @@ The same skills are in the all-in-one bundle.
   its guardrails list (such as an upload over 50 MB or a force-push). Read it before you install this plugin in a project
   with a live site, and give your own rule in the project's `AGENTS.md`, which the skill says wins.
 - `publish-project-to-github` creates a repository and can turn on GitHub Pages.
+- `workflow-ship-change` carries `scripts/push-main.sh`, which pushes HEAD straight to `origin/main` (a fast-forward only, never a
+  force; it stops over 50 MB and asks first).
+- Skills whose job is a release: `release-threeui-demo` registers and uploads a demo to the ThreeUI catalog and saves social-post
+  drafts in Fil (it posts only when asked), `ship-web-games` deploys a game and tests the live site, and
+  `build-daily-inspiration-sites` makes private Sites deployments.
+- `workflow-threads-manager` reads the transcripts of your other Claude sessions on the project (`list_events`), can message or
+  restart them, and archives the ones it judges finished.
 
 ## Accounts and paid services
 
