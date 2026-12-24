@@ -115,6 +115,13 @@ class InstallScript(unittest.TestCase):
             self.assertEqual((status, out, calls), (1, "", []), args)
             self.assertIn("is empty, so nothing was installed", err)
 
+    def test_an_empty_name_among_good_ones_stops_before_anything_is_installed(self):
+        # `install-claude-code.sh gsap "$PLUGIN"` with PLUGIN unset used to install gsap alone and say nothing about the other name
+        for args in (("gsap", ""), ("", "gsap"), ("gsap", "  ", "ui-polish")):
+            status, out, err, calls = self.run_script(*args)
+            self.assertEqual((status, out, calls), (1, "", []), args)
+            self.assertIn("is empty, so nothing was installed", err)
+
     def test_a_marketplace_that_is_already_added_is_updated_instead(self):
         add = "plugin marketplace add " + CFG["repo"]
         status, out, err, calls = self.run_script("gsap", fail=(add,))

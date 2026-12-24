@@ -23,13 +23,15 @@ if ! command -v claude >/dev/null 2>&1; then
   exit 1
 fi
 
-# `install-claude-code.sh "$PLUGIN"` with PLUGIN unset used to install every plugin: only no arguments at all means that.
-names="$*"
-if [ "$#" -gt 0 ] && [ -z "${names//[[:space:]]/}" ]; then
-  echo "The plugin name given is empty, so nothing was installed." >&2
-  usage >&2
-  exit 1
-fi
+# `install-claude-code.sh "$PLUGIN"` with PLUGIN unset used to install every plugin: only no arguments at all means that. An empty
+# name among good ones (`gsap "$PLUGIN"`) used to be dropped without a word, installing the others: any empty name is an error.
+for a in "$@"; do
+  if [ -z "${a//[[:space:]]/}" ]; then
+    echo "A plugin name given is empty, so nothing was installed." >&2
+    usage >&2
+    exit 1
+  fi
+done
 
 # Accept "gsap" as well as the full name "website-dev-gsap", and check every name before anything is installed.
 # A name given twice is installed once, and set -f stops a name such as '*' from expanding to the files in this folder.
