@@ -27,5 +27,7 @@ The `21st-ui-*` skills also read your design context from `.21st/design.json`, a
 Publishing is the part to check before you say yes:
 
 - `21st publish` of a component is **public by default**; `--private` keeps it in your team library.
-- A theme published by `21st-design-sync` is public at once. There is no private or unlisted option for themes.
+- A theme published by `21st-design-sync` is public at once: its publish step has no private or unlisted option (that skill says so).
+  The `21st-registry` skill lists `21st edit <theme-id> --type theme --visibility private`, which takes a theme out of the public
+  library afterwards, so ask for that command if you want it private.
 - `21st delete` needs `--yes`. It hides a component or a theme (both reversible), and **permanently deletes a template**.
