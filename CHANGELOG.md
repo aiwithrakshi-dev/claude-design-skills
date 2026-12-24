@@ -9,7 +9,8 @@ Scripts, README and docs only: no skill or plugin changed, and the files in `dis
   `website-dev-frontend-slides`, `website-dev-mengto-collection`, `website-dev-motion-design`, `website-dev-oil-ui`,
   `website-dev-stageshow` and `website-dev-ui-polish`. `docs/ADDING_A_PLUGIN.md` says when a new plugin needs one.
 - `install-claude-code.sh` stops with the usage when it is given an empty plugin name, such as an unset variable in quotes.
-  It used to install every plugin.
+  It used to install every plugin. An empty name among good ones (`gsap "$PLUGIN"`) stops it too; it used to drop that name
+  and install the rest without a word.
 - `build.py --check` fails when a plugin's `samples` is not a list of text. A single string passed, and the build wrote one
   README bullet for each letter.
 
