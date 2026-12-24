@@ -33,6 +33,10 @@ Generating voice, images or video on these services uses your credits or balance
 
 - ffmpeg: the video, capture and reel skills, such as `browser-video-recording`, `html-reel` and `long-video-to-short`.
 - `digital-twin` also lists `whisper-cli`, Python 3.12 and Swift (macOS only) among its local tools.
+- `yt-dlp` reads YouTube and Vimeo links for `html-reel` and `url-to-motion-design`; both read X posts through the public
+  `api.fxtwitter.com`, so those skills send the link you give them to that service.
+- `html-reel` can ask you to create a Python virtual environment at `~/.venvs/decursor` and `pip install` OpenCV and NumPy into it
+  (its step for removing the cursor from a screen recording).
 - Many skills ship their own scripts in a `scripts/` folder. Read a script before you let Claude run it.
 
 ## Written for one person's setup
