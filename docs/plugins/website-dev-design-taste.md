@@ -24,7 +24,22 @@ The skill's `SKILL.md` declares a Claude Code **Stop hook** that runs `scripts/g
 The scripts keep their state in `.taste-skill/` (the build marker, rounds, waivers and history). Add it to `.gitignore`
 if you do not want it committed.
 
+Outside your project the scripts use the system temporary folder (or the folder in `TASTE_SKILL_TMP`):
+
+- When a check is run by hand, headless Chrome gets its own profile folder there (`taste-skill-shoot-<pid>` for `shoot.mjs`,
+  and likewise for `effects.mjs`, `moments.mjs`, `icons.mjs` and `perf.mjs`). `icons.mjs` and `perf.mjs` delete theirs when
+  they finish; `shoot.mjs`, `effects.mjs` and `moments.mjs` do not, so those folders pile up until you delete them. The
+  Stop hook uses profile folders of its own and removes them.
+- `icons.mjs` keeps the icon sets it downloaded in `taste-skill-icons-cache` (or the folder in `TASTE_SKILL_ICON_CACHE`). It
+  refuses a cache that sits inside the site's output folder, so the cache cannot be published with the site.
+- Only if you set `TASTE_SKILL_RECENT=<file>` do the palette and photo scripts remember their picks across projects in
+  that one file. Unset, that file is not used.
+
 ## Downloads and credits
+
+The pages the skill builds load their fonts from Google Fonts: `start.mjs` prints the `fonts.googleapis.com` and
+`fonts.gstatic.com` link tags that go into each page's `<head>`, so every visitor's browser contacts Google when it opens the
+page. Replace them with self-hosted font files if your site cannot do that.
 
 The photo script can fetch stand-in photographs from Unsplash (through `picsum.photos`) and Wikimedia Commons, and the
 icon script fetches icons from `cdn.jsdelivr.net`, so both need network access. Commons files may be CC BY or CC BY-SA,
