@@ -15,8 +15,12 @@ Everything the build writes (each plugin's `.claude-plugin/plugin.json`, `README
    `owner/repo`, or several joined with ` + `; each becomes a GitHub link.
 3. Add the short name (the plugin name without `website-dev-`) to `ALL` in `scripts/install-claude-code.sh` and to `$All` in
    `scripts/install-claude-code.ps1`. `--check` fails when either list differs from `plugins.json`.
-4. Run `python3 scripts/build.py --check`, fix what it reports, then `python3 scripts/build.py`.
-5. If the plugin runs scripts, declares hooks, calls an outside service, spends money or can publish anything, add a page
+4. Add a row to the table in `THIRD_PARTY_NOTICES.md`: the plugin name, its original author, the source link and the
+   licence, in four cells with no `|` inside them. The table is typed by hand and `--check` does not look at it, but
+   `python3 -B -m unittest discover -s scripts` fails when a plugin has no row or when the author, or the first word of the
+   licence, differs from `plugins.json`. Change the row too when you re-credit a plugin there.
+5. Run `python3 scripts/build.py --check`, fix what it reports, then `python3 scripts/build.py`.
+6. If the plugin runs scripts, declares hooks, calls an outside service, spends money or can publish anything, add a page
    for it in [`docs/plugins/`](plugins/README.md) and a row in that folder's index. These pages are written by hand: the
    build does not make or check them. Look for `hooks:` and `allowed-tools:` in each `SKILL.md`'s frontmatter as well as
    for script files.
@@ -53,8 +57,8 @@ Next to `plugins`, the file has five keys. The build stops with a message naming
 - `bundle`: the name of the all-in-one plugin, built as `dist/<bundle>.plugin`. It has no folder under `plugins/` and is not in
   the marketplace.
 - `version`: written into every plugin's `plugin.json`, each plugin entry in the marketplace file, `catalog.json` and the
-  bundle's manifest. Changing it makes `--check` name 17 out-of-date files, and the `.plugin` files in `dist/` carry the old
-  `plugin.json` until the build is run.
+  bundle's manifest. Changing it makes `--check` report 17 out-of-date files (it names the first six), and the `.plugin`
+  files in `dist/` carry the old `plugin.json` until the build is run.
 - `packager`: the "Packaged by" credit in each plugin's description and NOTICE, in the marketplace description and as the
   bundle's author.
 
