@@ -17,6 +17,11 @@ The same skills are in the all-in-one bundle.
   `build-daily-inspiration-sites` makes private Sites deployments.
 - `workflow-threads-manager` reads the transcripts of your other Claude sessions on the project (`list_events`), can message or
   restart them, and archives the ones it judges finished.
+- Two skills end by committing to your repository, though neither says to push. `x-bookmark-quote-posts` commits one dated file
+  under `data/x-growth/bookmark-quote-posts/`. `daily-ui-inspiration-capture` commits a dated `articles/` folder and adds it with
+  `git add -f`, because `articles/` is often ignored.
+- `x-bookmark-quote-posts` reads your X account: your bookmarks and your latest 100 posts, in a browser session signed in to X
+  (it names the Codex in-app browser). It says never to post, reply, like, follow or message on X.
 
 ## Accounts and paid services
 
