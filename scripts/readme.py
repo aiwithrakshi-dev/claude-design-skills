@@ -120,6 +120,7 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     a("")
     a("- A Claude account. Plugins and skills are added from **Customize** on claude.ai and the desktop app, or with Claude Code.")
     a("- Some skills write and run code (for example screenshots, checks or builds). They work best in Claude Code or the desktop app, where Claude can use your project folder.")
+    a("- Most plugins are instructions only, but a few run scripts, call outside services, spend credits or can publish things. [What each plugin runs on your machine](docs/plugins/README.md) says which, so read it before you install them.")
     for p in plugins:
         if p.get("note"):
             a(f"- **{p['name']}:** {p['note']}")
@@ -256,6 +257,7 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     a("dist/*.plugin                     ready-to-upload files, including the all-in-one bundle")
     a("docs/SKILLS.md                    every skill with its full description")
     a("docs/ADDING_A_PLUGIN.md           how to add or change a plugin, and what the build checks")
+    a("docs/plugins/                     one page per plugin that runs scripts, calls outside services or publishes (written by hand)")
     a("catalog.json                      the same list as data (plugin, skill, how to call it)")
     a("scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)")
     a("scripts/build.py                  validator and builder")

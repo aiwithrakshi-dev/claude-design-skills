@@ -123,6 +123,13 @@ class WriteReadme(unittest.TestCase):
     def test_a_plugin_note_is_listed_under_requirements(self):
         self.assertIn("- **p-mcp:** Needs Node 18.", self.build())
 
+    def test_the_requirements_and_the_layout_point_at_the_plugin_pages_in_docs_plugins(self):
+        # docs/plugins/ is written by hand, so nothing else makes the README link to it.
+        text = self.build()
+        requirements = text.split("### Requirements", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("](docs/plugins/README.md)", requirements)
+        self.assertRegex(text, r"(?m)^docs/plugins/ +one page per plugin")
+
     def test_upstream_names_with_a_slash_become_links_and_others_stay_text(self):
         text = self.build()
         self.assertIn("[ann/one](https://github.com/ann/one)", text)

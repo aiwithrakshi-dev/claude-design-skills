@@ -100,6 +100,7 @@ Every skill is a normal folder with a `SKILL.md`. Copy any folder from `plugins/
 
 - A Claude account. Plugins and skills are added from **Customize** on claude.ai and the desktop app, or with Claude Code.
 - Some skills write and run code (for example screenshots, checks or builds). They work best in Claude Code or the desktop app, where Claude can use your project folder.
+- Most plugins are instructions only, but a few run scripts, call outside services, spend credits or can publish things. [What each plugin runs on your machine](docs/plugins/README.md) says which, so read it before you install them.
 - **website-dev-21st:** Needs a free 21st.dev account: run `npx @21st-dev/cli login` or create an API key at https://21st.dev/mcp.
 - **website-dev-shadcn-mcp:** Runs `npx shadcn@latest mcp` locally, so it works in Claude Code and the Claude desktop app on a computer with Node.js 18+. It does not run in the claude.ai web app.
 
@@ -839,6 +840,7 @@ plugins/<name>/                   one folder per plugin: skills/, LICENSE, NOTIC
 dist/*.plugin                     ready-to-upload files, including the all-in-one bundle
 docs/SKILLS.md                    every skill with its full description
 docs/ADDING_A_PLUGIN.md           how to add or change a plugin, and what the build checks
+docs/plugins/                     one page per plugin that runs scripts, calls outside services or publishes (written by hand)
 catalog.json                      the same list as data (plugin, skill, how to call it)
 scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)
 scripts/build.py                  validator and builder
