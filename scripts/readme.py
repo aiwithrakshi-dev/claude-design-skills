@@ -241,7 +241,7 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     a("")
     a("```bash")
     a("pip install pyyaml")
-    a("python3 scripts/build.py --check   # validate plugins.json, the install scripts and every skill, and name the files a build would rewrite; change nothing")
+    a("python3 scripts/build.py --check   # validate plugins.json, the install scripts and every skill, and name the generated files a build would rewrite (not README.md or dist/); change nothing")
     a("python3 scripts/build.py           # rebuild plugin.json files, READMEs, docs, catalog.json and dist/*.plugin")
     a("python3 -m unittest discover -s scripts   # optional: the tests for the build, the README writer and the install script (scripts/test_*.py)")
     a("claude plugin validate .           # optional: Claude Code's own marketplace check")
