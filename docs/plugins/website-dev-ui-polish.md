@@ -10,7 +10,7 @@ Both use `npx`, so they need Node.js and network access, and they take the curre
 | Skill | What it runs |
 |---|---|
 | `ui-skills-root` | `npx ui-skills start`, `categories`, `list --category <name>` and `get <slug>`. |
-| `create-design-md` | `npx @google/design.md lint`, `export` and, when updating a file, `diff`, to check the `DESIGN.md` it wrote. |
+| `create-design-md` | `npx @google/design.md spec`, to read the installed specification before it writes theme modes; then `lint`, `export` and, when updating a file, `diff`, to check the `DESIGN.md` it wrote. The export is only inspected; the skill tells Claude not to keep it. |
 
 `ui-skills-root` is a router: its description says "use before UI-related work", so Claude can pick it up on its own.
 The skills it fetches with `npx ui-skills get` come from the UI Skills registry at that moment. They are not the copies
