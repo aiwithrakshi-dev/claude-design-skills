@@ -18,7 +18,11 @@ Scripts, README and docs only: no skill or plugin changed, and the files in `dis
 - `build.py --check` names the problem when `plugins` in `plugins.json` is not a list, when an entry is not an object
   (a string or `null`) or when a name, title, author, licence, upstream, category or best_for is not text. These used to end
   in a Python traceback that did not mention `plugins.json`.
-
+- Two new tests in `scripts/test_build.py`: one fails while `README.md` is not what `scripts/readme.py` writes now (`--check`
+  does not compare the README, which needs `dist/` for the bundle's size), the other when a repository linked in
+  `THIRD_PARTY_NOTICES.md` is not the upstream `scripts/plugins.json` credits.
+- `docs/ADDING_A_PLUGIN.md` has a step for the hand-typed `THIRD_PARTY_NOTICES.md` row, and says that "Out of date" does not
+  cover `README.md` or `dist/`; the README's `--check` line says so too.
 - The README's Option 3 says that the one-line `/plugin install` is typed into the Claude Code prompt, not into the shell
   (it sat in a `bash` block beside shell commands).
 - The README's FAQ says how to update an installed plugin in Claude Code (`claude plugin marketplace update` refreshes the
