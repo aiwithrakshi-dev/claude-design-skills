@@ -49,7 +49,23 @@ consent is on you.
   (its step for removing the cursor from a screen recording).
 - Many skills ship their own scripts in a `scripts/` folder. Read a script before you let Claude run it.
 
+## Stock images
+
+- `aura-asset-images` sends Claude to aura.build/assets and lists image URLs on a Supabase storage address (the form Aura's
+  thumbnails take). A page that uses one as an image source loads it from there, and the skill says nothing about their licence.
+- `unsplash-asset-images` lists Unsplash photo pages, says to use Unsplash's Download button and to avoid Unsplash+ images.
+- `company-logos` and `solar-duotone-bold` only name Iconify's Simple Icons and Solar Duotone Bold sets; they do not say how to
+  load them.
+
 ## Written for one person's setup
 
 The collection comes from Meng To's own workflow. Some skills refer to his voice, projects or private skills (names
 starting `meng-`), which are not included. Bring your own accounts and assets.
+
+Several skills were written for Codex, not Claude. `x-bookmark-quote-posts`, `write-like-meng-on-x`, `daily-ui-inspiration-capture`,
+`browser-video-recording` and a few more name "the Codex in-app browser", most of them adding "not Chrome"; the first two stop
+and report the blocker when it cannot attach. `codex-gpt-image-2-5-flare` uses Codex's built-in image generation, and
+`build-daily-inspiration-sites` creates one Codex task per site when you ask for separate tasks. `write-like-meng-on-x` opens
+Meng To's own X profile (x.com/MengTo) in that browser to refresh its tweet corpus and edits files in its own `references/` folder.
+`landing-page-to-tutorial` carries `scripts/watch-codex.py`, which reads today's session files under `~/.codex/sessions`
+(read-only) and writes `codex-runs.json` next to the script.
