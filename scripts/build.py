@@ -312,22 +312,35 @@ PLUGIN_KEYS = ("name", "title", "author", "license", "upstream", "best_for", "ca
 
 
 def config_errors() -> list[str]:
-    """Missing plugins.json keys, samples that are not a list of text, and a plugin listed twice. --check used to pass without
-    the keys (the build then stopped with a KeyError), let "samples": "one prompt" through (one README bullet per letter) and
-    counted a duplicate as another plugin, or blamed it on "skill names repeat across plugins"."""
+    """What is wrong with the "plugins" list of plugins.json: a value that is not a list, an entry that is not an object,
+    missing keys, a value that is not text (samples must be a list of text) and a plugin listed twice. --check used to
+    pass without the keys (the build then stopped with a KeyError), let "samples": "one prompt" through (one README bullet
+    per letter), counted a duplicate as another plugin, or blamed it on "skill names repeat across plugins". An entry that
+    was a string or null, or a name that was a number, ended in a traceback that did not name plugins.json."""
+    plugins = CFG["plugins"]
+    if not isinstance(plugins, list):
+        return ["scripts/plugins.json: plugins must be a list of plugin entries"]
     errors = []
     seen = set()
-    for i, p in enumerate(CFG["plugins"], 1):
+    for i, p in enumerate(plugins, 1):
+        if not isinstance(p, dict):
+            errors.append(f"scripts/plugins.json: plugin #{i} must be an object with {', '.join(PLUGIN_KEYS)}")
+            continue
+        name = p.get("name")
+        label = name if isinstance(name, str) and name else f"#{i}"
         missing = [k for k in PLUGIN_KEYS if k not in p]
         if missing:
-            errors.append(f"scripts/plugins.json: plugin {p.get('name') or '#' + str(i)} has no {', '.join(missing)}")
+            errors.append(f"scripts/plugins.json: plugin {label} has no {', '.join(missing)}")
+        not_text = [k for k in PLUGIN_KEYS if k != "samples" and k in p and not isinstance(p[k], str)]
+        if not_text:
+            errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(not_text)} must be text")
         samples = p.get("samples")
         if "samples" in p and not (isinstance(samples, list) and all(isinstance(x, str) for x in samples)):
-            errors.append(f"scripts/plugins.json: plugin {p.get('name') or '#' + str(i)}: samples must be a list of prompts")
-        name = p.get("name")
-        if name and name in seen:
-            errors.append(f"scripts/plugins.json: plugin {name} is listed more than once")
-        seen.add(name)
+            errors.append(f"scripts/plugins.json: plugin {label}: samples must be a list of prompts")
+        if isinstance(name, str) and name:
+            if name in seen:
+                errors.append(f"scripts/plugins.json: plugin {name} is listed more than once")
+            seen.add(name)
     return errors
 
 

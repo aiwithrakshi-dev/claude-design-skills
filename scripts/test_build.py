@@ -275,6 +275,23 @@ class ConfigErrors(unittest.TestCase):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", samples=samples)]),
                                  ["scripts/plugins.json: plugin one: samples must be a list of prompts"])
 
+    def test_plugins_that_is_not_a_list_is_refused(self):
+        for plugins in ({}, {"website-dev-gsap": FULL_PLUGIN}, "website-dev-gsap", None):
+            with self.subTest(plugins=plugins):
+                self.assertEqual(self.errors(plugins), ["scripts/plugins.json: plugins must be a list of plugin entries"])
+
+    def test_an_entry_that_is_not_an_object_is_named_by_its_position(self):
+        keys = ", ".join(build.PLUGIN_KEYS)
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one"), "oops", None, ["name"]]),
+                         [f"scripts/plugins.json: plugin #{i} must be an object with {keys}" for i in (2, 3, 4)])
+
+    def test_a_value_that_is_not_text_is_named(self):
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", title=5, license=None)]),
+                         ["scripts/plugins.json: plugin one: title, license must be text"])
+        for name in (5, ["one"], None):
+            with self.subTest(name=name):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name=name)]), ["scripts/plugins.json: plugin #1: name must be text"])
+
     def test_the_real_plugins_json_is_clean(self):
         self.assertEqual(build.config_errors(), [])
 

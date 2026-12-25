@@ -15,6 +15,9 @@ Scripts, README and docs only: no skill or plugin changed, and the files in `dis
   and install the rest without a word.
 - `build.py --check` fails when a plugin's `samples` is not a list of text. A single string passed, and the build wrote one
   README bullet for each letter.
+- `build.py --check` names the problem when `plugins` in `plugins.json` is not a list, when an entry is not an object
+  (a string or `null`) or when a name, title, author, licence, upstream, category or best_for is not text. These used to end
+  in a Python traceback that did not mention `plugins.json`.
 
 - The README's Option 3 says that the one-line `/plugin install` is typed into the Claude Code prompt, not into the shell
   (it sat in a `bash` block beside shell commands).
