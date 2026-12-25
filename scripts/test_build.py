@@ -316,6 +316,22 @@ class ConfigErrors(unittest.TestCase):
             self.assertEqual(author, p["author"], p["name"])
             self.assertEqual(licence.split(" ")[0], p["license"].split(" ")[0], p["name"])
 
+    def test_the_third_party_notices_source_column_links_the_repositories_plugins_json_credits(self):
+        # The Source column is typed by hand too: a repository that moved or was renamed in plugins.json (or a second upstream
+        # added with " + ") would leave the notice pointing at the old one. A row that links no GitHub repository, such as the
+        # shadcn connector's docs page, is not compared.
+        with open(os.path.join(build.ROOT, "THIRD_PARTY_NOTICES.md"), encoding="utf-8") as f:
+            rows = {m.group(1): m.group(2) for m in re.finditer(r"^\| (website-dev-[a-z0-9-]+) \| [^|]+ \| ([^|]+) \| [^|]+ \|$", f.read(), re.M)}
+        checked = 0
+        for p in build.CFG["plugins"]:
+            linked = {m.lower() for m in re.findall(r"https://github\.com/([\w.-]+/[\w.-]+)", rows[p["name"]])}
+            if not linked:
+                continue
+            credited = {piece.strip().split(" ")[0].lower() for piece in p["upstream"].split("+")}
+            checked += 1
+            self.assertEqual(linked, credited, f"{p['name']}: THIRD_PARTY_NOTICES.md links {sorted(linked)}, plugins.json credits {sorted(credited)}")
+        self.assertGreater(checked, 10, "expected most plugins to link a GitHub repository")
+
     def test_a_skill_named_in_a_sample_prompt_is_a_skill_of_that_plugin(self):
         # Some sample prompts name a skill by hand: "/review-animations", "(refract-liquid-glass)" or "the design-taste-frontend
         # skill". A skill renamed upstream would leave a prompt in the READMEs that points at nothing. A name in brackets counts
