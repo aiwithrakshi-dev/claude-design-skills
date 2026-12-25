@@ -44,7 +44,10 @@ and 170 in a plugin's README); `docs/SKILLS.md` and `catalog.json` carry the who
 
 - "Not built": a folder under `plugins/` that `plugins.json` does not list. It is not in the marketplace, `dist/` or the install scripts.
 - "Not a skill": a folder under a plugin's `skills/` without a `SKILL.md`. It is not validated or bundled, but it still ships in its plugin's `.plugin` file.
-- "Out of date" (`--check` only): the generated files that the next build would change. `--check` writes nothing.
+- "Out of date" (`--check` only): the generated files that the next build would change, except `README.md` and `dist/`.
+  The README needs `dist/` for the size of the bundle, so `--check` does not compare it: after an edit to `scripts/readme.py`
+  or to anything the README quotes, run the build (`python3 -B -m unittest discover -s scripts` fails while `README.md` is
+  stale). `--check` writes nothing.
 
 ## The settings at the top of `scripts/plugins.json`
 
