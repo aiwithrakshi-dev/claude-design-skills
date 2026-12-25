@@ -398,6 +398,33 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
         self.assertEqual([link for link in links if not os.path.exists(os.path.join(build.ROOT, link))], [])
 
 
+class CommittedReadmeIsCurrent(unittest.TestCase):
+    """`build.py --check` leaves README.md out of its out-of-date list (the README needs dist/ for the size of the bundle), so
+    an edit to scripts/readme.py, to plugins.json or to a skill's description passed both --check and every other test while
+    README.md still said the old thing. This writes the README again in a temporary folder and compares it with the
+    committed one. Nothing in the repository is written."""
+
+    def test_readme_md_is_what_readme_py_writes_now(self):
+        from readme import write_readme
+        per_plugin = {p["name"]: build.skills_of(os.path.join(build.ROOT, "plugins", p["name"])) for p in build.CFG["plugins"]}
+        total = sum(len(skills) for skills in per_plugin.values())
+        bundle = f"{build.BUNDLE}.plugin"
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "dist"))
+            with open(os.path.join(tmp, "dist", bundle), "wb") as f:
+                f.truncate(os.path.getsize(os.path.join(build.ROOT, "dist", bundle)))   # only its size goes into the README
+            write_readme(tmp, build.CFG, per_plugin, total, total)
+            with open(os.path.join(tmp, "README.md"), encoding="utf-8") as f:
+                fresh = f.read().splitlines()
+        with open(os.path.join(build.ROOT, "README.md"), encoding="utf-8") as f:
+            committed = f.read().splitlines()
+        first = next((i for i, (a, b) in enumerate(zip(committed, fresh)) if a != b), min(len(committed), len(fresh)))
+        self.assertTrue(committed == fresh,
+                        f"README.md is out of date from line {first + 1}: run python3 scripts/build.py\n"
+                        f"  committed: {committed[first][:150] if first < len(committed) else '(ends)'}\n"
+                        f"  now:       {fresh[first][:150] if first < len(fresh) else '(ends)'}")
+
+
 class InstallScriptErrors(unittest.TestCase):
     PLUGINS = [{"name": "website-dev-gsap"}, {"name": "website-dev-21st"}]
 
