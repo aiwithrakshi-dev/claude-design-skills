@@ -22,6 +22,9 @@ tools if you have connected them yourself.
 | `21st install-skill` | Installs the 21st skills globally, apart from this plugin. |
 | `21st init --design-context` | Creates the design context the `21st-ui-*` skills read (`.21st/design.json`, `.21st/DESIGN.md`) when neither exists. |
 | `21st review <path> --fix` | Edits your files in place, for the fixes `21st-ui-review` calls deterministic. Check the diff. |
+| `21st publish <file>` | Validates the component's dependencies, installs and builds it, creates a Studio draft on your 21st account and opens its **CLI Review** in your browser, then waits there (`--no-open` prints the URL instead). |
+| `21st open component:<id>` or `draft:<uuid>` | Creates or resumes a draft or review revision on your account and opens it in the browser (`--no-open` only prints the URL). The live component stays as it is until that revision is published. |
+| `21st logout` | Clears the saved login. |
 
 The `21st-ui-*` skills also read your design context from `.21st/design.json`, and can record a chosen direction there.
 
