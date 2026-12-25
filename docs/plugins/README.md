@@ -18,7 +18,13 @@ publish things. Each page below says what a plugin needs and what to watch for.
 ## Plugins without a page
 
 `website-dev-emil-motion`, `website-dev-framer-motion`, `website-dev-gsap`, `website-dev-interface-guidelines` and
-`website-dev-ux-product` ship no scripts, hooks or servers: they are instructions and reference files. Claude may still install ordinary npm packages in your project while following them.
+`website-dev-ux-product` ship no scripts, hooks or servers: they are instructions and reference files. Claude may still
+install ordinary npm packages in your project while following them (`animate-expo`, for one, says to use
+`npx expo install`).
+
+One skill in `website-dev-emil-motion` reaches outside the project: `learn-taste`, which only runs when you call it. It reads
+the current conversation and, if you name earlier sessions, their transcripts under `~/.claude/projects/`. It then proposes
+rules and writes them to `DESIGN.md`, a project skill or a lint check only after you approve them.
 
 `website-dev-shadcn-mcp` has no skills: it starts `npx shadcn@latest mcp` on your computer. Its
 [own README](../../plugins/website-dev-shadcn-mcp/README.md) covers what that needs.
