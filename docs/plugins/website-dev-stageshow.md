@@ -19,6 +19,17 @@ On macOS and Linux `npm run dev` serves the preview through [portless](https://w
 `http://stageshow.localhost:1355` (an optional dependency: if npm skipped it, run `npm install --include=optional`). On
 Windows it starts Vite directly and prints the address. The playground does not fetch fonts or photographs from outside.
 
+## Files the scripts write
+
+Of the scripts, only these write files, and relative paths are taken from the folder you run them in:
+
+- `film.mjs` saves its contact sheet to `shots/film.png` by default (`--out` changes the path; the folder is created) and, with
+  `--report <file>`, a JSON report of its findings.
+- `layout.mjs` and `jumps.mjs` write a JSON report only when you pass `--report <file>`; `layout.mjs` also writes a PNG only
+  with `--screenshot <file>`.
+
+Add `shots/` to `.gitignore` if you do not want the sheets committed.
+
 ## Product names and artwork
 
 The examples imitate real products and the kit includes brand artwork (`kit/brands/`) and app icons
