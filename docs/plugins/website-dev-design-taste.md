@@ -44,3 +44,8 @@ page. Replace them with self-hosted font files if your site cannot do that.
 The photo script can fetch stand-in photographs from Unsplash (through `picsum.photos`) and Wikimedia Commons, and the
 icon script fetches icons from `cdn.jsdelivr.net`, so both need network access. Commons files may be CC BY or CC BY-SA,
 which require credit: `scripts/photos.mjs credits` produces the footer line and the credits list. Keep them on the site.
+
+The map section (`fx-map`) is baked once, when you build the site: `assets/components/fx-map/bake.mjs` sends the box around the
+place you give it (`--lat`, `--lon`) to the public Overpass server `overpass-api.de` and tries up to three times. Use
+`--endpoint` for another server, or `--in` to read a saved answer and send nothing. The finished page loads no map service and
+needs no key. The data is OpenStreetMap's (ODbL): its credit goes in the footer's one credits line.
