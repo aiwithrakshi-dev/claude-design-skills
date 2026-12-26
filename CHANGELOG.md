@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Scripts, README and docs only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
+Scripts, README, docs and one new `.gitattributes` only: no skill or plugin changed, and the files in `dist/` are still the 1.0.0 build.
 
 - New pages in [`docs/plugins/`](docs/plugins/README.md) say what nine plugins run, need, write and publish before you
   install them: `website-dev-21st`, `website-dev-design-taste`, `website-dev-dimensional-drawing`,
@@ -79,6 +79,27 @@ Scripts, README and docs only: no skill or plugin changed, and the files in `dis
 - `python3 scripts/readme.py` run on its own stops with a message that it has no command line (it only defines
   `write_readme()`, which `build.py` calls at the end of a full build) and exits 1. It used to do nothing and exit 0, so
   `README.md` looked regenerated when it was not.
+- `build.py` names `scripts/plugins.json` when its top level is not one object (`null` or a number was a `TypeError`),
+  when `repo`, `marketplace`, `bundle`, `version` or `packager` is empty or not text (a number or `null` passed, and the
+  build would have written `https://github.com/5` or `None` into every generated file), and when `repo` is not
+  `owner/name`. A `plugins.json` that is not UTF-8 is reported like invalid JSON.
+- `build.py --check` fails when a plugin's `author`, `license`, `upstream` or `best_for` holds a `|` or a line break:
+  `readme.py` writes those four into table cells unescaped, so a pipe split a row and a line break ended it. None of the
+  15 plugins has either, so nothing generated changes.
+- `build.py` no longer stops with `IsADirectoryError` when a plugin keeps its licence texts in a `LICENSES/` folder: the
+  bundle step copied every name that starts with `LICENSE` as a file. Only files are copied now, so `LICENSE` and
+  `LICENSE-*` go to the bundle's `licenses/` folder as before.
+- New `.gitattributes` keeps `*.sh` on LF line endings, so a Windows checkout (Git for Windows uses CRLF by default)
+  cannot break `install-claude-code.sh`, which bash stops on at its first function. All 29 tracked shell scripts are
+  already LF, so no file changes.
+- Seven more pages in [`docs/plugins/`](docs/plugins/README.md) say what the scripts do that the page left out:
+  `website-dev-design-taste` (baking the fx-map section posts the place's coordinates to the public Overpass server),
+  `website-dev-ui-polish` (photographing-software downloads a 4k HDRI from Poly Haven), `website-dev-stageshow` (the
+  files its scripts write), `website-dev-oil-ui` (what `curate-media.mjs` queries and writes, and its size cap),
+  `website-dev-motion-design` (the Creator MCP command uses `--scope user`), `website-dev-frontend-slides` (the two
+  Chinese-font hosts) and `website-dev-mengto-collection` (the paid-services table also lists HeyGen, ElevenLabs and
+  RunPod). The index page says that 59 `website-dev-ux-product` skill files cite `docs/orchestration-policy.md`, which
+  the plugin does not ship.
 
 ## 1.0.0 (2026-11-26)
 
