@@ -34,6 +34,20 @@ before you do.
   response that arrives but cannot be saved can be recovered instead of paid for twice. The folder is removed unless
   something needs recovering.
 
+## What `curate-media.mjs` downloads and writes in your project
+
+It queries public collections (Poly Haven, the V&A, the Library of Congress, Wellcome Collection, NASA, Wikimedia Commons,
+the Met, the Art Institute of Chicago, the Cleveland Museum of Art, Japan Search and the Rijksmuseum) and, for `fetch`, can
+download any URL you give it.
+
+- `fetch` saves files into `assets/` in the folder you run it from, or into `--dir`; one file may be up to 256 MB (`--max-mb`,
+  at most 2048) and a download times out after 180 seconds.
+- `search` and `preview` keep their results in `.curate-cache.json` in that folder (`--cache` picks another file). With
+  `--sheet` they also write `candidates.png` and `candidates.html` into `--dir`, and `fetch --sheet` writes `sheet.png` and
+  `sheet.html` there.
+- A file fetched from a URL is recorded with its rights as unverified, and what the collections allow differs by item: check
+  a file's license before it goes live. Add `.curate-cache.json` to your `.gitignore` if you do not want it committed.
+
 ## Update check
 
 The skill may run the update check when it loads. The check reads the public version list from `ui.oiloil.org`, at most once
