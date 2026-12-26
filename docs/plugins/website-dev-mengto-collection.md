@@ -27,8 +27,9 @@ The same skills are in the all-in-one bundle.
 
 | Service | Skills that use it |
 |---|---|
-| ElevenLabs (`ELEVENLABS_API_KEY`) | `create-ai-avatar`, `digital-twin`, `elevenlabs-tts`, `html-reel` |
-| HeyGen (`HEYGEN_API_KEY`) | `create-ai-avatar` |
+| ElevenLabs (`ELEVENLABS_API_KEY`) | `create-ai-avatar`, `digital-twin`, `elevenlabs-tts`, `html-reel`; `genjutsu-scene`, `html-explainer-video`, `long-video-to-short` and `room-short-9x16` also name a cloned ElevenLabs voice or its music |
+| HeyGen (`HEYGEN_API_KEY`) | `create-ai-avatar` trains the twin; `digital-twin`, `genjutsu-scene`, `html-explainer-video`, `html-reel`, `long-video-to-short` and `making-of-film` can put that twin on camera |
+| RunPod | `room-short-9x16` renders in Blender on a rented GPU; its SKILL.md says to state the hourly price and the estimated total first |
 | Fil (fil.design) | among others `digital-twin`, `html-reel`, `html-demo`, `making-of-film`, `url-to-motion-design` |
 | Higgsfield | among others `genjutsu-scene`, `room-short-9x16`, `long-video-to-short` |
 
