@@ -26,6 +26,10 @@ One skill in `website-dev-emil-motion` reaches outside the project: `learn-taste
 the current conversation and, if you name earlier sessions, their transcripts under `~/.claude/projects/`. It then proposes
 rules and writes them to `DESIGN.md`, a project skill or a lint check only after you approve them.
 
+Many skills in `website-dev-ux-product` (59 files) point to `docs/orchestration-policy.md`, sometimes with a section number
+such as §9, for which audit lenses to run and how skills hand over to each other. That file is not in the plugin or in this
+repository, so Claude has nothing to open there: only the instructions in the skill itself apply.
+
 `website-dev-shadcn-mcp` has no skills: it starts `npx shadcn@latest mcp` on your computer. Its
 [own README](../../plugins/website-dev-shadcn-mcp/README.md) covers what that needs.
 
