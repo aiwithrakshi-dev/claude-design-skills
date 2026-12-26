@@ -88,6 +88,16 @@ class Main(unittest.TestCase):
         self.assertNotIn(".mcp.json", names)
         self.assertIn(".mcp.json", self.zipped("website-dev-shadcn-mcp"))
 
+    def test_a_licenses_folder_in_a_plugin_is_not_taken_for_a_licence_file(self):
+        # REUSE-style plugins keep their texts in LICENSES/MIT.txt: the bundle copies LICENSE and LICENSE-* files, not folders
+        write(os.path.join(self.root, "plugins", "website-dev-alpha", "LICENSES", "MIT.txt"), "MIT text")
+        write(os.path.join(self.root, "plugins", "website-dev-alpha", "LICENSE-APACHE"), "Apache text")
+        code, out = self.run_main()
+        self.assertIsNone(code, out)        # was an IsADirectoryError from shutil.copy
+        names = self.zipped(build.BUNDLE)
+        self.assertIn("licenses/website-dev-alpha.LICENSE-APACHE", names)
+        self.assertFalse([n for n in names if "LICENSES" in n])
+
     def test_the_scratch_build_folder_is_removed(self):
         self.run_main()
         self.assertFalse(os.path.exists(os.path.join(self.root, "build")))

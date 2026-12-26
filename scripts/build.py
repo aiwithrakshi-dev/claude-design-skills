@@ -496,7 +496,7 @@ def main() -> None:
         for s in per_plugin[p["name"]]:
             shutil.copytree(os.path.dirname(s["path"]), os.path.join(bdir, "skills", s["name"]))
         for f in os.listdir(pdir):
-            if f.startswith("LICENSE"):
+            if f.startswith("LICENSE") and os.path.isfile(os.path.join(pdir, f)):   # a LICENSES/ folder (REUSE layout) is not a licence file
                 shutil.copy(os.path.join(pdir, f), os.path.join(bdir, "licenses", f"{p['name']}.{f}"))
         shutil.copy(os.path.join(pdir, "NOTICE.md"), os.path.join(bdir, "licenses", f"{p['name']}.NOTICE.md"))
     for rel in BUNDLE_ROOT_FILES:
