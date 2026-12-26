@@ -540,6 +540,40 @@ class LoadConfig(unittest.TestCase):
             self.load('{"repo": "o/r", "marketplace": "m", "bundle": "b", "plugins": []}')
         self.assertEqual(str(stop.exception), "scripts/plugins.json has no version, packager")
 
+    GOOD = {"repo": "o/r", "marketplace": "m", "bundle": "b", "version": "1.0.0", "packager": "p", "plugins": []}
+
+    def refused(self, **change):
+        with self.assertRaises(SystemExit) as stop:
+            self.load(json.dumps({**self.GOOD, **change}))
+        return str(stop.exception)
+
+    def test_a_file_that_is_not_one_json_object_is_refused_in_one_line(self):
+        for text in ("null", "5", '"text"', "[]", '[{"repo": "o/r"}]'):
+            with self.subTest(text=text), self.assertRaises(SystemExit) as stop:
+                self.load(text)
+            self.assertEqual(str(stop.exception), "scripts/plugins.json must hold one JSON object with repo, marketplace, bundle, version, packager and plugins")
+
+    def test_the_five_text_keys_must_be_text_that_is_not_empty(self):
+        for key in ("repo", "marketplace", "bundle", "version", "packager"):
+            for bad in (5, None, ["x"], "", "   "):
+                with self.subTest(key=key, value=bad):
+                    self.assertEqual(self.refused(**{key: bad}), f"scripts/plugins.json: {key} must be text that is not empty")
+        self.assertEqual(self.refused(repo=5, version=None), "scripts/plugins.json: repo, version must be text that is not empty")
+
+    def test_repo_must_be_owner_slash_name(self):
+        for bad in ("no-slash", "a/b/c", "/name", "owner/", "own er/name"):
+            with self.subTest(repo=bad):
+                self.assertEqual(self.refused(repo=bad), f'scripts/plugins.json: repo must be "owner/name" as on github.com, not {bad!r}')
+
+    def test_a_file_that_is_not_utf_8_is_named_like_a_json_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "plugins.json")
+            with open(path, "wb") as f:
+                f.write(b'{"repo": "\xff\xfe"}')
+            with self.assertRaises(SystemExit) as stop:
+                build.load_config(path)
+        self.assertTrue(str(stop.exception).startswith("scripts/plugins.json is not valid JSON: "))
+
 
 FAKE_PLUGINS = [
     dict(FULL_PLUGIN, name="website-dev-one", title="One", author="Ann", license="MIT (see file)", upstream="ann/one + bob/two",

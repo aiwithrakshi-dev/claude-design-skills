@@ -40,15 +40,24 @@ PerPlugin = dict[str, list[Skill]]
 
 
 def load_config(path: str) -> dict[str, Any]:
-    """scripts/plugins.json. A typo in it used to end in a JSON or KeyError traceback that did not name the file."""
+    """scripts/plugins.json. A typo in it used to end in a JSON or KeyError traceback that did not name the file. It must hold one
+    object with its six keys, and repo (owner/name), marketplace, bundle, version and packager must be text that is not empty: a
+    number or null there used to pass, and the build then wrote "https://github.com/5" or "None" into every generated file."""
     try:
         with open(path, encoding="utf-8") as f:
             cfg = json.load(f)
-    except json.JSONDecodeError as err:
+    except (json.JSONDecodeError, UnicodeDecodeError) as err:
         sys.exit(f"scripts/plugins.json is not valid JSON: {err}")
+    if not isinstance(cfg, dict):
+        sys.exit("scripts/plugins.json must hold one JSON object with repo, marketplace, bundle, version, packager and plugins")
     missing = [k for k in ("repo", "marketplace", "bundle", "version", "packager", "plugins") if k not in cfg]
     if missing:
         sys.exit(f"scripts/plugins.json has no {', '.join(missing)}")
+    not_text = [k for k in ("repo", "marketplace", "bundle", "version", "packager") if not (isinstance(cfg[k], str) and cfg[k].strip())]
+    if not_text:
+        sys.exit(f"scripts/plugins.json: {', '.join(not_text)} must be text that is not empty")
+    if not re.fullmatch(r"[^/\s]+/[^/\s]+", cfg["repo"]):
+        sys.exit(f'scripts/plugins.json: repo must be "owner/name" as on github.com, not {cfg["repo"]!r}')
     return cfg
 
 
