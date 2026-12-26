@@ -24,4 +24,6 @@ during the export. Run it only on a network you trust.
 
 ## Network use
 
-The bundled templates load their fonts from Google Fonts or Fontshare, so a deck opened offline falls back to other fonts.
+The bundled templates load their fonts from Google Fonts or Fontshare, so a deck opened offline falls back to other fonts. A few
+templates also load a Chinese font from `cdn.jsdelivr.net` (the `cn-fontsource-*` packages: seven templates link one) or from
+`chinese-fonts-cdn.deno.dev` (two templates). Whoever opens such a deck contacts those hosts too.
