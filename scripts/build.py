@@ -318,6 +318,7 @@ def out_of_date(files: dict[str, str]) -> list[str]:
 
 # Every key build.py and readme.py read from a plugins.json entry ("note" is optional).
 PLUGIN_KEYS = ("name", "title", "author", "license", "upstream", "best_for", "category", "samples")
+TABLE_KEYS = ("author", "license", "upstream", "best_for")   # the values readme.py puts into the cells of the plugin and credits tables
 
 
 def config_errors() -> list[str]:
@@ -325,7 +326,8 @@ def config_errors() -> list[str]:
     missing keys, a value that is not text (samples must be a list of text) and a plugin listed twice. --check used to
     pass without the keys (the build then stopped with a KeyError), let "samples": "one prompt" through (one README bullet
     per letter), counted a duplicate as another plugin, or blamed it on "skill names repeat across plugins". An entry that
-    was a string or null, or a name that was a number, ended in a traceback that did not name plugins.json."""
+    was a string or null, or a name that was a number, ended in a traceback that did not name plugins.json. A | or a line break in
+    author, license, upstream or best_for (TABLE_KEYS) is refused too: it split a row of the README's tables into extra cells."""
     plugins = CFG["plugins"]
     if not isinstance(plugins, list):
         return ["scripts/plugins.json: plugins must be a list of plugin entries"]
@@ -343,6 +345,9 @@ def config_errors() -> list[str]:
         not_text = [k for k in PLUGIN_KEYS if k != "samples" and k in p and not isinstance(p[k], str)]
         if not_text:
             errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(not_text)} must be text")
+        broken = [k for k in TABLE_KEYS if isinstance(p.get(k), str) and ("|" in p[k] or "\n" in p[k])]
+        if broken:
+            errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(broken)} must not hold a | or a line break (it goes into a Markdown table row)")
         samples = p.get("samples")
         if "samples" in p and not (isinstance(samples, list) and all(isinstance(x, str) for x in samples)):
             errors.append(f"scripts/plugins.json: plugin {label}: samples must be a list of prompts")

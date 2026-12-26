@@ -275,6 +275,18 @@ class ConfigErrors(unittest.TestCase):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", samples=samples)]),
                                  ["scripts/plugins.json: plugin one: samples must be a list of prompts"])
 
+    def test_a_pipe_or_line_break_in_a_table_cell_is_refused_and_named_per_key(self):
+        for key in build.TABLE_KEYS:
+            for bad in ("A | B", "line one\nline two"):
+                with self.subTest(key=key, value=bad):
+                    self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", **{key: bad})]),
+                                     [f"scripts/plugins.json: plugin one: {key} must not hold a | or a line break (it goes into a Markdown table row)"])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", author="A | B", best_for="x\ny")]),
+                         ["scripts/plugins.json: plugin one: author, best_for must not hold a | or a line break (it goes into a Markdown table row)"])
+
+    def test_the_keys_that_are_not_table_cells_may_hold_a_pipe(self):
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", title="A | B", samples=["Try a | b."])]), [])
+
     def test_plugins_that_is_not_a_list_is_refused(self):
         for plugins in ({}, {"website-dev-gsap": FULL_PLUGIN}, "website-dev-gsap", None):
             with self.subTest(plugins=plugins):
