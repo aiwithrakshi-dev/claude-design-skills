@@ -31,5 +31,7 @@ you only want what is installed here.
 - `create-design-md` in URL mode needs a browser that renders the page. Without one it asks for screenshots or source
   files.
 - `photographing-software` renders a device and room in 3D, usually three.js in a headless browser. It does not assume
-  either is available and asks before adding a dependency.
+  either is available and asks before adding a dependency. It also tells Claude to download a 4k 360° room photo (an HDRI) from
+  Poly Haven (`api.polyhaven.com`, CC0) to light the scene, and suggests Poly Haven's textures for the desk, so it needs network
+  access. If no HDRI can be downloaded, the skill says to tell you and ask, not to invent a backdrop.
 - `device-frames` assumes no frame library or browser; it uses the screenshot, recording or page you give it.
