@@ -153,6 +153,17 @@ class ValidateSkill(unittest.TestCase):
         self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md is not UTF-8 text \(.+ at byte \d+\); save it as UTF-8$")
         self.assertEqual([(s["name"], s["description"]) for s in skills], [("my-skill", "")])
 
+    def test_a_byte_order_mark_is_named_not_reported_as_missing_frontmatter(self):
+        # the BOM hides the opening "---", so the file used to be reported as having "no valid YAML frontmatter"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "my-skill", "SKILL.md")
+            os.makedirs(os.path.dirname(path))
+            with open(path, "wb") as f:
+                f.write(b"\xef\xbb\xbf" + skill_md().encode("utf-8"))
+            errors = build.validate_skill("plug", "my-skill", path)
+        self.assertEqual(len(errors), 1)
+        self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md starts with a byte order mark \(BOM\).*without a BOM$")
+
 
 class ReadSkill(unittest.TestCase):
     def read(self, text):
@@ -493,6 +504,17 @@ class InstallScriptErrors(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertTrue(errors[0].startswith("scripts/install-claude-code.sh: cannot be read ("), errors)
 
+    def test_a_script_that_is_not_utf_8_is_reported_not_raised(self):
+        # a .ps1 saved as UTF-16 (its BOM is 0xFF 0xFE) used to stop the whole --check with a UnicodeDecodeError
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
+                mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
+            write(os.path.join(tmp, "scripts", "install-claude-code.sh"), '#!/bin/bash\nALL="gsap 21st"\n')
+            with open(os.path.join(tmp, "scripts", "install-claude-code.ps1"), "wb") as f:
+                f.write('$All = @("gsap","21st")\n'.encode("utf-16"))
+            errors = build.install_script_errors()
+        self.assertEqual(len(errors), 1)
+        self.assertRegex(errors[0], r"^scripts/install-claude-code\.ps1: is not UTF-8 text \(.+ at byte \d+\); save it as UTF-8$")
+
     def test_the_real_install_scripts_match_plugins_json(self):
         self.assertEqual(build.install_script_errors(), [])
 
@@ -517,6 +539,12 @@ class FolderChecks(unittest.TestCase):
             write(os.path.join(tmp, "changed.json"), '{"old": true}')
             stale = build.out_of_date({"same.json": "{}", "changed.json": "{}", "missing.json": "{}"})
         self.assertEqual(stale, ["changed.json", "missing.json"])
+
+    def test_a_generated_file_that_is_not_utf_8_is_out_of_date_not_a_crash(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp):
+            with open(os.path.join(tmp, "latin1.md"), "wb") as f:
+                f.write(b"caf\xe9\n")
+            self.assertEqual(build.out_of_date({"latin1.md": "caf\u00e9\n"}), ["latin1.md"])
 
 
 class RootFileErrors(unittest.TestCase):

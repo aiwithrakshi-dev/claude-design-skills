@@ -100,7 +100,7 @@ def validate_skill(plugin: str, folder: str, path: str) -> list[str]:
     """The problems with one SKILL.md as a list of messages (empty when it is fine): a name that is not lowercase
     letters, digits and hyphens (max 64), differs from its folder or contains "anthropic" or "claude" (a missing name is
     reported as missing, not checked), and a description that is missing or blank, is not text, is over 1024 characters or
-    has < or >. Missing or broken frontmatter gives one message."""
+    has < or >. Missing or broken frontmatter gives one message (a file that starts with a byte order mark has its own)."""
     errors = []
     try:
         fm, _ = read_skill(path)
@@ -109,6 +109,9 @@ def validate_skill(plugin: str, folder: str, path: str) -> list[str]:
     except UnicodeDecodeError as err:
         return [f"{plugin}/{folder}: SKILL.md is not UTF-8 text ({err.reason} at byte {err.start}); save it as UTF-8"]
     if not isinstance(fm, dict):
+        with open(path, "rb") as f:
+            if f.read(3) == b"\xef\xbb\xbf":   # the BOM hides the opening --- from FM_RE, which looks like "no frontmatter"
+                return [f"{plugin}/{folder}: SKILL.md starts with a byte order mark (BOM), so its frontmatter is not found; save it as UTF-8 without a BOM"]
         return [f"{plugin}/{folder}: SKILL.md has no valid YAML frontmatter"]
     name = fm.get("name")
     desc = fm.get("description")
@@ -303,13 +306,14 @@ def generated_files(per_plugin: PerPlugin, catalog: list[dict[str, Any]], total:
 
 
 def out_of_date(files: dict[str, str]) -> list[str]:
-    """The generated files that differ from what the next build would write (for --check; it does not fail on them)."""
+    """The generated files that differ from what the next build would write, or are missing or not UTF-8 text (for --check;
+    it does not fail on them)."""
     stale = []
     for rel, text in files.items():
         try:
             with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
                 same = f.read() == text
-        except OSError:
+        except (OSError, UnicodeDecodeError):   # a file that is missing or not UTF-8 is not what the build would write
             same = False
         if not same:
             stale.append(rel)
@@ -368,7 +372,7 @@ INSTALL_LISTS = {
 
 def install_script_errors() -> list[str]:
     """Problems with the plugin lists in the install scripts (INSTALL_LISTS), compared without the website-dev- prefix:
-    a script that cannot be read, a list that cannot be found, a plugin from plugins.json that the script does not
+    a script that cannot be read or is not UTF-8 text, a list that cannot be found, a plugin from plugins.json that the script does not
     install, and a name the script lists that plugins.json does not have."""
     want = [p["name"].removeprefix("website-dev-") for p in CFG["plugins"]]
     errors = []
@@ -378,6 +382,9 @@ def install_script_errors() -> list[str]:
                 m = re.search(pattern, f.read(), re.M)
         except OSError as e:
             errors.append(f"{rel}: cannot be read ({e.strerror or e})")
+            continue
+        except UnicodeDecodeError as e:   # e.g. a .ps1 saved as UTF-16 by a Windows editor
+            errors.append(f"{rel}: is not UTF-8 text ({e.reason} at byte {e.start}); save it as UTF-8")
             continue
         if not m:
             errors.append(f"{rel}: its list of plugin names was not found")
