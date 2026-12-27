@@ -58,6 +58,18 @@ consent is on you.
 - `company-logos` and `solar-duotone-bold` only name Iconify's Simple Icons and Solar Duotone Bold sets; they do not say how to
   load them.
 
+## Pages and scripts that load from other sites
+
+- The `demo.html` of `3d-cloth-material`, `3d-metal-material`, `3d-orbit-inspect-demo`, `3d-paper-material`,
+  `3d-wood-lighting-scorecard` and `3d-wood-material` loads three.js 0.169.0 from `unpkg.com`; `game-dev-character-model`'s
+  `assets/viewer.html` loads three.js 0.170.0 from `cdn.jsdelivr.net`. Without a connection their 3D scene does not start.
+- Those six demos, the `demo.html` of `fire-paper-loader`, `horizontal-scroll-scenes` and `paper-cinder-transition`, and the two
+  lab pages of `url-to-motion-design` (`screening.html`, `template.html`) link their fonts from Google Fonts, so a browser that
+  opens them asks `fonts.googleapis.com` and `fonts.gstatic.com` for them.
+- Two scripts do the same: `html-reel`'s `preview-reel.mjs` links the caption font from Google Fonts in the headless Chromium
+  that renders its preview, and `html-explainer-video`'s `read-look.mjs` writes a Google Fonts `@import` into the look CSS it
+  generates.
+
 ## Written for one person's setup
 
 The collection comes from Meng To's own workflow. Some skills refer to his voice, projects or private skills (names
