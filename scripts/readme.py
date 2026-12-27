@@ -260,6 +260,7 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     a("docs/SKILLS.md                    every skill with its full description")
     a("docs/ADDING_A_PLUGIN.md           how to add or change a plugin, and what the build checks")
     a("docs/plugins/                     one page per plugin that runs scripts, calls outside services or publishes (written by hand)")
+    a("docs/recaps/                      a short note on each day's changes to this repository")
     a("CHANGELOG.md                      what changed in each version, and what is not released yet")
     a("catalog.json                      the same list as data (plugin, skill, how to call it)")
     a("scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)")

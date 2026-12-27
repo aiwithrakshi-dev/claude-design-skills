@@ -441,6 +441,12 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
         self.assertGreater(len(found), 5)
         self.assertEqual([f for f in found if not any(fnmatch.fnmatch(f, pattern) for pattern in listed)], [])
 
+    def test_every_docs_folder_is_in_the_layout(self):
+        folders = [f"docs/{name}/" for name in sorted(os.listdir(os.path.join(build.ROOT, "docs")))
+                   if os.path.isdir(os.path.join(build.ROOT, "docs", name))]
+        self.assertGreater(len(folders), 1)
+        self.assertEqual([folder for folder in folders if folder not in self.layout], [])
+
     def test_the_changelog_is_in_the_layout(self):
         self.assertTrue(os.path.isfile(os.path.join(build.ROOT, "CHANGELOG.md")))
         self.assertIn("CHANGELOG.md", self.layout)

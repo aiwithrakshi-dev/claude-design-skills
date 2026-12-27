@@ -843,6 +843,7 @@ dist/*.plugin                     ready-to-upload files, including the all-in-on
 docs/SKILLS.md                    every skill with its full description
 docs/ADDING_A_PLUGIN.md           how to add or change a plugin, and what the build checks
 docs/plugins/                     one page per plugin that runs scripts, calls outside services or publishes (written by hand)
+docs/recaps/                      a short note on each day's changes to this repository
 CHANGELOG.md                      what changed in each version, and what is not released yet
 catalog.json                      the same list as data (plugin, skill, how to call it)
 scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)
