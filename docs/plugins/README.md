@@ -34,8 +34,9 @@ Many skills in `website-dev-ux-product` (59 files) point to `docs/orchestration-
 such as §9, for which audit lenses to run and how skills hand over to each other. That file is not in the plugin or in this
 repository, so Claude has nothing to open there: only the instructions in the skill itself apply.
 
-`website-dev-shadcn-mcp` has no skills: it starts `npx shadcn@latest mcp` on your computer. Its
-[own README](../../plugins/website-dev-shadcn-mcp/README.md) covers what that needs.
+`website-dev-shadcn-mcp` has no skills: it starts `npx shadcn@latest mcp` on your computer. `@latest` pins no version, so the
+shadcn release that runs is whichever one npm calls `latest` when the server starts, and the first start downloads it. Its
+[own README](../../plugins/website-dev-shadcn-mcp/README.md) covers what else that needs.
 
 The all-in-one `website-dev-skills` bundle holds the skills of every plugin above, so the same notes apply to it. It holds
 skills only, so it leaves out the `website-dev-shadcn-mcp` connector: install that plugin on its own if you want the shadcn
