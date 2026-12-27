@@ -5,6 +5,7 @@ list check, the text helpers, the generated plugin files, marketplace and catalo
 
 Every test works in a temporary folder or on values it passes in; nothing in the repository is written or rebuilt.
 """
+import errno
 import fnmatch
 import glob
 import io
@@ -51,6 +52,14 @@ class TextHelpers(unittest.TestCase):
         self.assertLessEqual(len(cut), 20)
         self.assertEqual(build.first_sentence(text, limit=len(text)), text)  # exactly at the limit is kept
 
+    def test_first_sentence_without_a_limit_keeps_170_characters(self):
+        # the plugin README tables call it with no limit; readme.py has its own copy, with 150, for the main README
+        fits = "a" * 169 + "."
+        self.assertEqual(len(fits), 170)
+        self.assertEqual(build.first_sentence(fits), fits)
+        too_long = "a" * 170 + "."   # one over: cut, and the "…" counts toward the 170
+        self.assertEqual(build.first_sentence(too_long), "a" * 169 + "…")
+
     def test_md_escape_protects_table_cells(self):
         self.assertEqual(build.md_escape("a | b"), "a \\| b")
         self.assertEqual(build.md_escape("plain"), "plain")
@@ -79,12 +88,12 @@ class ValidateSkill(unittest.TestCase):
 
     def test_name_format(self):
         errors = self.problems(skill_md(name="My_Skill"), folder="My_Skill")
-        self.assertTrue(any("lowercase letters, digits and hyphens" in e for e in errors))
+        self.assertEqual(errors, ["plug/My_Skill: name 'My_Skill' must be lowercase letters, digits and hyphens (max 64)"])
 
     def test_name_may_not_contain_a_reserved_word(self):
         for name in ("claude-helper", "my-anthropic-skill"):
             errors = self.problems(skill_md(name=name), folder=name)
-            self.assertTrue(any("reserved word" in e for e in errors), name)
+            self.assertEqual(errors, [f"plug/{name}: name may not contain a reserved word"])
 
     def test_name_longer_than_64_is_rejected(self):
         name = "a" * 65
@@ -96,7 +105,7 @@ class ValidateSkill(unittest.TestCase):
         self.assertEqual(self.problems(skill_md(description="d" * 1024)), [])
         errors = self.problems(skill_md(description="d" * 1025))
         self.assertEqual(len(errors), 1)
-        self.assertIn("1025 characters (max 1024)", errors[0])
+        self.assertEqual(errors, ["plug/my-skill: description is 1025 characters (max 1024)"])
 
     def test_description_may_not_have_angle_brackets(self):
         for d in ("use <b> tags", "a > b", "'a < b'"):
@@ -162,7 +171,8 @@ class ValidateSkill(unittest.TestCase):
                 f.write(b"\xef\xbb\xbf" + skill_md().encode("utf-8"))
             errors = build.validate_skill("plug", "my-skill", path)
         self.assertEqual(len(errors), 1)
-        self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md starts with a byte order mark \(BOM\).*without a BOM$")
+        self.assertEqual(errors, ["plug/my-skill: SKILL.md starts with a byte order mark (BOM), so its frontmatter is not found; "
+                                  "save it as UTF-8 without a BOM"])
 
 
 class ReadSkill(unittest.TestCase):
@@ -457,6 +467,21 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
         self.assertEqual([link for link in links if not os.path.exists(os.path.join(build.ROOT, link))], [])
 
 
+class CommittedGeneratedFilesAreCurrent(unittest.TestCase):
+    """The unit tests above build in temporary folders, so an edit to scripts/plugins.json, to a skill's description or to
+    build.py's output format passed all of them while each plugin's plugin.json, README.md and NOTICE.md, marketplace.json,
+    catalog.json and docs/SKILLS.md still said the old thing. `build.py --check` compares them with what the next build would
+    write and writes nothing; this runs it on the repository itself. (README.md has its own test below, since --check
+    leaves it out.)"""
+
+    def test_build_check_finds_every_generated_file_up_to_date(self):
+        result = subprocess.run([sys.executable, "-B", os.path.join(build.ROOT, "scripts", "build.py"), "--check"],
+                                cwd=build.ROOT, capture_output=True, text=True, encoding="utf-8", check=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        out_of_date = [line for line in result.stdout.splitlines() if line.startswith("Out of date")]
+        self.assertEqual(out_of_date, [], "run python3 scripts/build.py to rewrite them")
+
+
 class CommittedReadmeIsCurrent(unittest.TestCase):
     """`build.py --check` leaves README.md out of its out-of-date list (the README needs dist/ for the size of the bundle), so
     an edit to scripts/readme.py, to plugins.json or to a skill's description passed both --check and every other test while
@@ -521,8 +546,8 @@ class InstallScriptErrors(unittest.TestCase):
                 mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
             write(os.path.join(tmp, "scripts", "install-claude-code.ps1"), '$All = @("gsap","21st")\n')
             errors = build.install_script_errors()
-        self.assertEqual(len(errors), 1)
-        self.assertTrue(errors[0].startswith("scripts/install-claude-code.sh: cannot be read ("), errors)
+        # the reason is the operating system's wording alone, with no "[Errno 2]" and no path (CHANGELOG.md quotes this text)
+        self.assertEqual(errors, [f"scripts/install-claude-code.sh: cannot be read ({os.strerror(errno.ENOENT)})"])
 
     def test_a_script_that_is_not_utf_8_is_reported_not_raised(self):
         # a .ps1 saved as UTF-16 (its BOM is 0xFF 0xFE) used to stop the whole --check with a UnicodeDecodeError
@@ -889,8 +914,9 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.put("plugins/website-dev-one/skills/notes/notes.md", "no SKILL.md here")
         result = self.run_build("--check")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("Not built: plugins/website-dev-new", result.stdout)
-        self.assertIn("Not a skill: plugins/website-dev-one/skills/notes", result.stdout)
+        self.assertIn("Not built: plugins/website-dev-new (not in scripts/plugins.json, so not in the marketplace or dist/).", result.stdout)
+        self.assertIn("Not a skill: plugins/website-dev-one/skills/notes (no SKILL.md, so it is not validated or bundled "
+                      "and Claude does not load it).", result.stdout)
 
     def add_second_plugin(self, skill):
         config = json.loads(json.dumps(self.CONFIG))
@@ -920,6 +946,13 @@ class RunBuildAsAProgram(unittest.TestCase):
         result = self.run_build("--check")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertRegex(result.stdout, r"Out of date: the next build rewrites (\S+, ){5}\S+ and 3 more\. Run ")
+
+    def test_check_with_exactly_six_out_of_date_files_names_them_all_and_counts_no_rest(self):
+        result = self.run_build("--check")   # one plugin: its three files plus marketplace.json, catalog.json and docs/SKILLS.md
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertRegex(result.stdout, r"Out of date: the next build rewrites (\S+, ){5}\S+\. Run ")
+        self.assertIn(". Run python3 scripts/build.py (it also rebuilds README.md and dist/).", result.stdout)
+        self.assertNotIn(" more", result.stdout)
 
     def test_a_full_build_writes_every_generated_file_and_the_two_archives(self):
         result = self.run_build()
