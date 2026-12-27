@@ -20,3 +20,6 @@ Outside claude.ai, run `npm install` in `skills/dimensional-drawing-motion/adapt
 and **downloads its Chromium build**. Then `node render.mjs --scene <scene.js> --css <base.css> --out film.mp4` renders
 the film (1920 × 1080, 60 fps by default). Set `CHROMIUM_PATH` to use a Chrome or Chromium you already have, and
 `--ffmpeg` if `ffmpeg` is somewhere else. The `README.md` in that folder lists every option.
+
+The renderer's `player.html` also asks Google Fonts for Arimo while it renders. Offline it falls back to Helvetica or Arial,
+which `render.mjs` says have the same metrics.
