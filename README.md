@@ -96,6 +96,8 @@ Inside a Claude Code session you can do the same with `/plugin marketplace add a
 
 Every skill is a normal folder with a `SKILL.md`. Copy any folder from `plugins/<plugin>/skills/` into `~/.claude/skills/` (Claude Code) or zip it and upload it in **Customize > Skills**.
 
+A few skills point to a neighbouring skill folder, so copy that folder too: in `website-dev-emil-motion`, `choreograph`, `pick-ui-library`, `animation-performance` and `review-animations` (`improve-animations` checks a diff against the `STANDARDS.md` there); in `website-dev-mengto-collection`, `3d-ultra-realistic-water` (for `3d-harbour-water`) and `no-ai-design-slop` (for `audit-ai-design-slop`). A plugin or the bundle installs them all together.
+
 ### Requirements
 
 - A Claude account. Plugins and skills are added from **Customize** on claude.ai and the desktop app, or with Claude Code.
@@ -841,6 +843,7 @@ dist/*.plugin                     ready-to-upload files, including the all-in-on
 docs/SKILLS.md                    every skill with its full description
 docs/ADDING_A_PLUGIN.md           how to add or change a plugin, and what the build checks
 docs/plugins/                     one page per plugin that runs scripts, calls outside services or publishes (written by hand)
+CHANGELOG.md                      what changed in each version, and what is not released yet
 catalog.json                      the same list as data (plugin, skill, how to call it)
 scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)
 scripts/build.py                  validator and builder

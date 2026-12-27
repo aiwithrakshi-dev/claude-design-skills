@@ -431,6 +431,26 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
         self.assertGreater(len(found), 5)
         self.assertEqual([f for f in found if not any(fnmatch.fnmatch(f, pattern) for pattern in listed)], [])
 
+    def test_the_changelog_is_in_the_layout(self):
+        self.assertTrue(os.path.isfile(os.path.join(build.ROOT, "CHANGELOG.md")))
+        self.assertIn("CHANGELOG.md", self.layout)
+
+    def test_option_4_names_every_skill_folder_that_another_skill_points_to(self):
+        # copying one skill folder by hand loses the folders it links to with ../, so the README names them (found by reading every .md under skills/)
+        pointed_at = set()
+        for md in glob.glob(os.path.join(build.ROOT, "plugins", "*", "skills", "*", "**", "*.md"), recursive=True):
+            skill_dir = os.path.join(*os.path.relpath(md, build.ROOT).split(os.sep)[:4])
+            with open(md, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+            for ref in re.findall(r"(?:\]\(|`)((?:\.\./)+[A-Za-z0-9_][A-Za-z0-9_./-]*)", text):
+                target = os.path.normpath(os.path.join(os.path.dirname(os.path.relpath(md, build.ROOT)), ref.rstrip(".,;:")))
+                parts = target.split(os.sep)
+                if len(parts) > 4 and parts[:2] == skill_dir.split(os.sep)[:2] and parts[:4] != skill_dir.split(os.sep):
+                    pointed_at.add(parts[3])
+        self.assertGreater(len(pointed_at), 3)
+        option_4 = re.search(r"^### Option 4.*?^### ", self.readme, re.M | re.S).group(0)
+        self.assertEqual([name for name in sorted(pointed_at) if f"`{name}`" not in option_4], [])
+
     def test_every_relative_link_points_at_a_file_or_folder(self):
         links = [link.split("#")[0] for link in re.findall(r"\]\(([^)\s]+)\)", self.readme) if not link.startswith(("http", "#"))]
         self.assertGreater(len(links), 5)
