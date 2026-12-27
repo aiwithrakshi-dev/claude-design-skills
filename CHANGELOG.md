@@ -100,6 +100,27 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   Chinese-font hosts) and `website-dev-mengto-collection` (the paid-services table also lists HeyGen, ElevenLabs and
   RunPod). The index page says that 59 `website-dev-ux-product` skill files cite `docs/orchestration-policy.md`, which
   the plugin does not ship.
+- `build.py --check` names an install script that is not UTF-8 text (a `.ps1` saved as UTF-16 by a Windows editor ended in
+  a `UnicodeDecodeError` traceback; it now says `is not UTF-8 text` with the byte, and to save it as UTF-8). A generated
+  file that is not UTF-8 (a stray Windows-1252 byte in `docs/SKILLS.md`) is listed as out of date, as a missing one is.
+- `build.py` tells a `SKILL.md` that starts with a byte order mark (BOM) to save it as UTF-8 without one. The BOM hides the
+  opening `---`, and the file used to be reported as having "no valid YAML frontmatter".
+- The README's Option 4 (copying a skill by hand) names the neighbouring skill folders that a copied skill points to:
+  `emil-motion` (`choreograph`, `pick-ui-library`, `animation-performance`, `review-animations`) and `mengto-collection`
+  (`3d-ultra-realistic-water`, `no-ai-design-slop`). Its repository layout lists `CHANGELOG.md` and `docs/recaps/`. All of
+  this comes from `scripts/readme.py`, and three new tests in `scripts/test_build.py` keep it there (the last one fails
+  while a folder under `docs/` is missing from the layout).
+- Three more pages in [`docs/plugins/`](docs/plugins/README.md): the index page says that the all-in-one bundle holds skills
+  only and leaves out the shadcn connector (install `website-dev-shadcn-mcp` on its own), that the shadcn connector runs
+  `npx shadcn@latest`, which pins no version, and that `improve-animations` writes plan files into the project;
+  `website-dev-mengto-collection` lists the demo pages and scripts that load three.js from unpkg.com or cdn.jsdelivr.net and
+  fonts from Google Fonts; `website-dev-dimensional-drawing` says that the film renderer's `player.html` asks Google Fonts
+  for Arimo and falls back to Helvetica or Arial offline.
+- `scripts/test_build.py` has a test that runs `build.py --check` on the repository itself and fails while a generated file
+  is out of date (the README already had its own test, since `--check` leaves it out), and tests for `first_sentence`'s
+  default length of 170 characters, for the exact text of the unreadable-script error and for a `--check` with exactly six
+  out-of-date files (no "and 0 more"). The tests of the bad-name, reserved-word, description-length, BOM, "Not built" and
+  "Not a skill" messages now match the whole message, not a word of it.
 
 ## 1.0.0 (2026-11-26)
 
