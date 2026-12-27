@@ -26,6 +26,10 @@ One skill in `website-dev-emil-motion` reaches outside the project: `learn-taste
 the current conversation and, if you name earlier sessions, their transcripts under `~/.claude/projects/`. It then proposes
 rules and writes them to `DESIGN.md`, a project skill or a lint check only after you approve them.
 
+A second one, `improve-animations`, stays inside the project but writes files there. Its audit plans go into a `plans/` folder (`animation-plans/` if
+`plans/` already holds something else), and by its own rules it changes no source code. Only `improve-animations execute <plan>`
+edits source: it hands the plan to a subagent that works in an isolated worktree, then reviews the diff.
+
 Many skills in `website-dev-ux-product` (59 files) point to `docs/orchestration-policy.md`, sometimes with a section number
 such as §9, for which audit lenses to run and how skills hand over to each other. That file is not in the plugin or in this
 repository, so Claude has nothing to open there: only the instructions in the skill itself apply.
@@ -33,4 +37,6 @@ repository, so Claude has nothing to open there: only the instructions in the sk
 `website-dev-shadcn-mcp` has no skills: it starts `npx shadcn@latest mcp` on your computer. Its
 [own README](../../plugins/website-dev-shadcn-mcp/README.md) covers what that needs.
 
-The all-in-one `website-dev-skills` bundle holds the skills of every plugin above, so the same notes apply to it.
+The all-in-one `website-dev-skills` bundle holds the skills of every plugin above, so the same notes apply to it. It holds
+skills only, so it leaves out the `website-dev-shadcn-mcp` connector: install that plugin on its own if you want the shadcn
+server.
