@@ -134,6 +134,12 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   skills it holds, a build replaces `dist/` (the archive of a plugin dropped from `plugins.json` does not stay), and `build.py`
   hands the README writer the totals and writes the README after the bundle is zipped. `scripts/readme.py` has type hints for
   `write_readme`, so `mypy --strict` passes on `build.py` and `readme.py`.
+- More script detail in two [`docs/plugins/`](docs/plugins/README.md) pages: `website-dev-mengto-collection` (`browser-video-recording`
+  needs Pillow and `ffprobe` and has a `screencapture` fallback the skill says never to rely on; `game-dev-combat-animation`'s
+  `install.sh` only works in a Thornvigil checkout; `digital-twin`'s Higgsfield batch script) and `website-dev-21st` (a published
+  component can be made private again with `21st edit`; catalog review has `withdraw`, `resubmit` and `remove-from-catalog`).
+  The README test for Option 4 says what is missing from `README.md` when that section is renamed, and the `build.py` docstring
+  (printed by `--help`) lists everything step 2 validates.
 
 ## 1.0.0 (2026-11-26)
 
