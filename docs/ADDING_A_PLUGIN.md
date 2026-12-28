@@ -10,8 +10,10 @@ Everything the build writes (each plugin's `.claude-plugin/plugin.json`, `README
    `SKILL.md`. Any other `LICENSE*` file in the plugin folder is copied into the bundle's `licenses/` folder too. A plugin may
    have no skills (the shadcn connector has none); `website-dev-shadcn-mcp` is also the one plugin allowed to have no `LICENSE`.
 2. Add an entry to `scripts/plugins.json`. Each entry needs `name`, `title`, `author`, `license`, `upstream`, `best_for`,
-   `category` and `samples` (a list of example prompts). `note` is optional: it is shown in the plugin's README and in the
-   main README's Requirements list. The first word of `license` is the licence written to `plugin.json`. `upstream` is
+   `category` and `samples` (a list of example prompts). Every one but `samples` is text that may not be blank, and `--check`
+   names a missing, blank or non-text value. `author`, `license`, `upstream` and `best_for` go into table cells in the README, so
+   they may not hold a `|` or a line break. `note` is optional, and must be text when given: it is shown in the plugin's README
+   and in the main README's Requirements list. The first word of `license` is the licence written to `plugin.json`. `upstream` is
    `owner/repo`, or several joined with ` + `; each becomes a GitHub link.
 3. Add the short name (the plugin name without `website-dev-`) to `ALL` in `scripts/install-claude-code.sh` and to `$All` in
    `scripts/install-claude-code.ps1`. `--check` fails when either list differs from `plugins.json`.
