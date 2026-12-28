@@ -486,7 +486,9 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
                 if len(parts) > 4 and parts[:2] == skill_dir.split(os.sep)[:2] and parts[:4] != skill_dir.split(os.sep):
                     pointed_at.add(parts[3])
         self.assertGreater(len(pointed_at), 3)
-        option_4 = re.search(r"^### Option 4.*?^### ", self.readme, re.M | re.S).group(0)
+        section = re.search(r"^### Option 4.*?^### ", self.readme, re.M | re.S)
+        self.assertTrue(section, "README.md has no '### Option 4' section followed by another '### ' heading: update this test")
+        option_4 = section.group(0)
         self.assertEqual([name for name in sorted(pointed_at) if f"`{name}`" not in option_4], [])
 
     def test_every_relative_link_points_at_a_file_or_folder(self):
