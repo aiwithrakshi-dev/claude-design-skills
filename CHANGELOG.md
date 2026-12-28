@@ -121,6 +121,19 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   default length of 170 characters, for the exact text of the unreadable-script error and for a `--check` with exactly six
   out-of-date files (no "and 0 more"). The tests of the bad-name, reserved-word, description-length, BOM, "Not built" and
   "Not a skill" messages now match the whole message, not a word of it.
+- `build.py --check` fails when a plugin's `name`, `title`, `author`, `license`, `upstream`, `best_for` or `category` in
+  `scripts/plugins.json` is blank, and when its optional `note` is not text. A blank author passed, and the build wrote an empty
+  "Original author:" line and `"author": {"name": ""}` into the plugin's README and `plugin.json`; a `note` that was a list or a
+  number was printed as its Python text. None of the 15 plugins has either, so nothing generated changes.
+- Four more pages in [`docs/plugins/`](docs/plugins/README.md) say more about what a script does: `website-dev-design-taste` (the Stop hook only
+  checks local pages, and always lets Claude finish after a set number of blocks, after 24 idle hours or once its rounds are used
+  up), `website-dev-frontend-slides` (where `export-pdf.sh` saves the PDF, and how `deploy.sh` names the Vercel project),
+  `website-dev-oil-ui` (`build_explorer.py` needs Python 3.10 or later and says where its page goes) and `website-dev-stageshow`
+  (`layout.mjs` and `jumps.mjs` need the same browser as `film.mjs`; `class-clash.mjs` needs postcss and writes nothing).
+- Three more tests in `scripts/test_build_main.py`: the all-in-one bundle's `plugin.json` and `README.md` name it and count the
+  skills it holds, a build replaces `dist/` (the archive of a plugin dropped from `plugins.json` does not stay), and `build.py`
+  hands the README writer the totals and writes the README after the bundle is zipped. `scripts/readme.py` has type hints for
+  `write_readme`, so `mypy --strict` passes on `build.py` and `readme.py`.
 
 ## 1.0.0 (2026-11-26)
 
