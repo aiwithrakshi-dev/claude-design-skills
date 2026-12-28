@@ -114,6 +114,14 @@ class Main(unittest.TestCase):
         self.assertIn("licenses/website-dev-alpha.LICENSE-APACHE", names)
         self.assertFalse([n for n in names if "LICENSES" in n])
 
+    def test_a_build_replaces_dist_so_the_archive_of_a_dropped_plugin_does_not_stay(self):
+        # a plugin taken out of plugins.json would otherwise keep shipping its old .plugin file from dist/
+        write(os.path.join(self.root, "dist", "website-dev-dropped.plugin"), "an archive from an earlier build")
+        code, out = self.run_main()
+        self.assertIsNone(code, out)
+        self.assertEqual(sorted(os.listdir(os.path.join(self.root, "dist"))),
+                         sorted(["website-dev-alpha.plugin", "website-dev-shadcn-mcp.plugin", build.BUNDLE + ".plugin"]))
+
     def test_the_scratch_build_folder_is_removed(self):
         self.run_main()
         self.assertFalse(os.path.exists(os.path.join(self.root, "build")))
