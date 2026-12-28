@@ -31,7 +31,7 @@ The same skills are in the all-in-one bundle.
 | HeyGen (`HEYGEN_API_KEY`) | `create-ai-avatar` trains the twin; `digital-twin`, `genjutsu-scene`, `html-explainer-video`, `html-reel`, `long-video-to-short` and `making-of-film` can put that twin on camera |
 | RunPod | `room-short-9x16` renders in Blender on a rented GPU; its SKILL.md says to state the hourly price and the estimated total first |
 | Fil (fil.design) | among others `digital-twin`, `html-reel`, `html-demo`, `making-of-film`, `url-to-motion-design` |
-| Higgsfield | among others `genjutsu-scene`, `room-short-9x16`, `long-video-to-short` |
+| Higgsfield | `digital-twin` ships `scripts/hf_seedream_batch.sh`, which runs Seedream 5 Pro through the signed-in `higgsfield` CLI for every prompt file, at most 8 at a time, about 2.5 credits a still (its header says so); among others `genjutsu-scene`, `room-short-9x16`, `long-video-to-short` |
 
 Generating voice, images or video on these services uses your credits or balance.
 
