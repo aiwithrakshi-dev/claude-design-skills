@@ -18,6 +18,11 @@ The skill's `SKILL.md` declares a Claude Code **Stop hook** that runs `scripts/g
   A run can take several minutes on a large page (the whole check stops at 9.5 minutes).
 - To end a build yourself, tell Claude to stop or to ship the page as it is. It records that with `gate.mjs --done` and
   later stops are allowed.
+- It cannot hold Claude back for ever. Every stop is allowed once the rounds are used up and the open failures are reported,
+  once the build has been idle for 24 hours, and after a limited number of blocks: the rounds plus four for one build (seven by
+  default), or 30 in six hours in one folder.
+- It only checks a local page: a file, or a URL on `localhost`, `127.0.0.1`, `[::1]`, `*.localhost` or `*.test`. A page at any
+  other address is not checked: the gate reports `GATE: SETUP` and asks for a local one.
 
 ## Files in your project
 
