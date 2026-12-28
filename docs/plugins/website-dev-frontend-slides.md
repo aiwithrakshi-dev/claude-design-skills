@@ -14,9 +14,14 @@ scripts, in `plugins/website-dev-frontend-slides/skills/frontend-slides/scripts/
 - Given a folder, `deploy.sh` uploads the whole folder. Keep notes, sources and other private files out of it.
 - Given a single HTML file, it copies the files the page points to with `src`, `href` or `url()`, plus an `assets/` folder
   next to it.
-- To take a deck down, delete its project at [vercel.com/dashboard](https://vercel.com/dashboard).
+- To take a deck down, delete its project at [vercel.com/dashboard](https://vercel.com/dashboard). For a single HTML file the
+  script names the deployed folder after the file, in lower case with every character other than letters, digits, `.`, `_` and
+  `-` turned into a hyphen (`My Deck.html` gives `my-deck`), and its closing message says which project to delete.
 
 ## Before you export a PDF
+
+Unless you give `out.pdf`, the PDF is saved next to the deck with the deck's name (`deck.html` gives `deck.pdf`), and a file of
+that name is replaced.
 
 While `export-pdf.sh` runs, it serves the deck's folder from a small web server that listens on every network interface and
 does not block `..` in request paths. Another device that can reach your computer could read files outside the folder
