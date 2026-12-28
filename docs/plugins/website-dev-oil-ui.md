@@ -8,7 +8,7 @@ scripts are in `plugins/website-dev-oil-ui/skills/oil-ui/scripts/`, and all of t
 | `shoot.mjs` | Node.js 22+ and Chrome, Chromium or Edge (`CHROME_PATH` picks one); ffmpeg to record video | Screenshots and basic checks of a page |
 | `prep-image.mjs` | Node.js 22+ and the same browsers | Resizes, crops and converts local images for the web |
 | `curate-media.mjs` | Node.js 22+; ffmpeg and ffprobe for contact sheets | Searches public museum and archive collections and downloads media |
-| `build_explorer.py` | Python 3 | Builds an offline side-by-side page of design directions |
+| `build_explorer.py` | Python 3.10 or later (an older Python stops with a message) | Builds an offline side-by-side page of design directions: `style-explorer.html`, next to its input unless `--output` names another path. It keeps an existing file unless you add `--force`, and refuses to write into the skill's own folder |
 | `measure_reference.py` | Python 3; Pillow is optional (without it only standard 8-bit PNG files can be read) | Samples colours and layout proportions from a reference image |
 | `oiloil-image.mjs` | Node.js 22+ and an Oil account | Generates or edits images with paid Oil credits |
 | `check_update.sh`, `check_update.py` | Python 3 | Looks for a newer version of the skill |
