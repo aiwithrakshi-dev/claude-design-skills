@@ -331,7 +331,9 @@ def config_errors() -> list[str]:
     pass without the keys (the build then stopped with a KeyError), let "samples": "one prompt" through (one README bullet
     per letter), counted a duplicate as another plugin, or blamed it on "skill names repeat across plugins". An entry that
     was a string or null, or a name that was a number, ended in a traceback that did not name plugins.json. A | or a line break in
-    author, license, upstream or best_for (TABLE_KEYS) is refused too: it split a row of the README's tables into extra cells."""
+    author, license, upstream or best_for (TABLE_KEYS) is refused too: it split a row of the README's tables into extra cells.
+    A blank text value (`"author": ""`) and a `note` that is not text (a list, a number: the READMEs printed ['a', 'b'] or 5) are
+    refused as well; the build wrote an empty "Original author:" and `"author": {"name": ""}` into every file that quotes them."""
     plugins = CFG["plugins"]
     if not isinstance(plugins, list):
         return ["scripts/plugins.json: plugins must be a list of plugin entries"]
@@ -342,13 +344,17 @@ def config_errors() -> list[str]:
             errors.append(f"scripts/plugins.json: plugin #{i} must be an object with {', '.join(PLUGIN_KEYS)}")
             continue
         name = p.get("name")
-        label = name if isinstance(name, str) and name else f"#{i}"
+        label = name if isinstance(name, str) and name.strip() else f"#{i}"
         missing = [k for k in PLUGIN_KEYS if k not in p]
         if missing:
             errors.append(f"scripts/plugins.json: plugin {label} has no {', '.join(missing)}")
-        not_text = [k for k in PLUGIN_KEYS if k != "samples" and k in p and not isinstance(p[k], str)]
+        text_keys = [k for k in PLUGIN_KEYS if k != "samples"]
+        not_text = [k for k in text_keys + ["note"] if k in p and not isinstance(p[k], str)]
         if not_text:
             errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(not_text)} must be text")
+        blank = [k for k in text_keys if isinstance(p.get(k), str) and not p[k].strip()]
+        if blank:
+            errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(blank)} must not be blank")
         broken = [k for k in TABLE_KEYS if isinstance(p.get(k), str) and ("|" in p[k] or "\n" in p[k])]
         if broken:
             errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(broken)} must not hold a | or a line break (it goes into a Markdown table row)")

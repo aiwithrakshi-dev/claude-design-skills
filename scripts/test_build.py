@@ -325,6 +325,28 @@ class ConfigErrors(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name=name)]), ["scripts/plugins.json: plugin #1: name must be text"])
 
+    def test_a_blank_text_value_is_refused_and_named(self):
+        # "author": "" gave an empty "Original author:" line and "author": {"name": ""} in plugin.json, and passed --check
+        for key in (k for k in build.PLUGIN_KEYS if k not in ("name", "samples")):
+            for blank in ("", "   "):
+                with self.subTest(key=key, value=blank):
+                    self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", **{key: blank})]),
+                                     [f"scripts/plugins.json: plugin one: {key} must not be blank"])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", title="", author=" ")]),
+                         ["scripts/plugins.json: plugin one: title, author must not be blank"])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="  ")]), ["scripts/plugins.json: plugin #1: name must not be blank"])
+
+    def test_a_note_must_be_text_when_there_is_one_but_may_be_left_out_or_empty(self):
+        # a list or a number passed --check, and the READMEs then showed "['a', 'b']" or "5" as the plugin's note
+        for note in (["a", "b"], 5, None, {"a": "b"}, True):
+            with self.subTest(note=note):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", note=note)]), ["scripts/plugins.json: plugin one: note must be text"])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", title=5, note=["a"])]),
+                         ["scripts/plugins.json: plugin one: title, note must be text"])
+        for note in ("Needs Node.js 18 or newer.", ""):
+            with self.subTest(note=note):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", note=note)]), [])
+
     def test_the_real_plugins_json_is_clean(self):
         self.assertEqual(build.config_errors(), [])
 
