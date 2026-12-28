@@ -33,11 +33,15 @@ The `21st-ui-*` skills also read your design context from `.21st/design.json`, a
 Publishing is the part to check before you say yes:
 
 - `21st publish` of a component is **public by default**; `--private` keeps it in your team library.
+  A published component can be switched back later with `21st edit component:<id> --type component --visibility private`
+  (`published` makes it public again).
 - A theme published by `21st-design-sync` is public at once: its publish step has no private or unlisted option (that skill says so).
   The `21st-registry` skill lists `21st edit <theme-id> --type theme --visibility private`, which takes a theme out of the public
   library afterwards, so ask for that command if you want it private.
 - `21st publish-template` lists a template by URL (a site, a preview image and optionally a price and buy link); it starts as a draft for moderation.
-  `21st submit <slug>` asks for catalog review of something you published.
+  `21st submit <slug>` asks for catalog review of something you published. Catalog review is separate from whether an item is
+  published or private, and the registry skill also lists `21st withdraw <slug>`, `21st resubmit <slug>` and
+  `21st remove-from-catalog <slug>` for it.
 - `21st profile set` **replaces** your public profile board at `21st.dev/@you` (`--clear` goes back to the classic profile), and
   `21st profile upload` uploads an image whose URL then goes on that board.
 - `21st delete` needs `--yes`. It hides a component or a theme (both reversible), and **permanently deletes a template**.
