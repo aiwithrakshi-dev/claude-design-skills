@@ -13,7 +13,8 @@ their own CSS and it uses no animation library.
 | Task | Needs |
 |---|---|
 | `npm install`, then `npm run dev` in the skill folder | Node 20.19 or later and network access. |
-| `node scripts/film.mjs <url> ...` | `playwright-core` and an installed Google Chrome, or `CHROME_PATH` pointing to a Chrome or Chromium binary. |
+| `node scripts/film.mjs <url> ...`; `layout.mjs <url>` and `jumps.mjs <url>` start the same browser | `playwright-core` (a dev dependency in the skill's `package.json`; each script says to run `npm i -D playwright-core` when it is missing) and an installed Google Chrome, or `CHROME_PATH` pointing to a Chrome or Chromium binary. |
+| `node scripts/class-clash.mjs <folders>` (or `npm run check:css`) | `postcss`, also a dev dependency (`npm install -D postcss` when it is missing). It only reads `.css` files and prints what it finds; it does not open a browser or write a file. |
 
 On macOS and Linux `npm run dev` serves the preview through [portless](https://www.npmjs.com/package/portless) at
 `http://stageshow.localhost:1355` (an optional dependency: if npm skipped it, run `npm install --include=optional`). On
