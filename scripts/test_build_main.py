@@ -104,6 +104,21 @@ class Main(unittest.TestCase):
         self.assertIn(f"pack: {len(held)} skills ", manifest["description"])
         self.assertIn(f"All {len(held)} skills from {build.REPO_URL} in one plugin.", bundle_readme)
 
+    def test_the_readme_is_written_after_the_bundle_is_zipped_from_the_config_and_the_skill_counts(self):
+        # README.md's headline and download table print these numbers and the bundle's size; test_build.py regenerates the README
+        # with its own call, so nothing else pins the call build.py makes
+        bundle = os.path.join(self.root, "dist", build.BUNDLE + ".plugin")
+        zipped_first = []
+        readme.write_readme.side_effect = lambda *args: zipped_first.append(os.path.isfile(bundle))
+        self.run_main()
+        readme.write_readme.assert_called_once()
+        root, cfg, per_plugin, total, bundle_count = readme.write_readme.call_args.args
+        self.assertEqual((root, cfg), (self.root, build.CFG))
+        self.assertEqual({name: [s["name"] for s in skills] for name, skills in per_plugin.items()},
+                         {"website-dev-alpha": ["one", "two"], "website-dev-shadcn-mcp": []})
+        self.assertEqual((total, bundle_count), (2, 2))
+        self.assertEqual(zipped_first, [True])
+
     def test_a_licenses_folder_in_a_plugin_is_not_taken_for_a_licence_file(self):
         # REUSE-style plugins keep their texts in LICENSES/MIT.txt: the bundle copies LICENSE and LICENSE-* files, not folders
         write(os.path.join(self.root, "plugins", "website-dev-alpha", "LICENSES", "MIT.txt"), "MIT text")
