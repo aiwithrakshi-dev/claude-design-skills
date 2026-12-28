@@ -3,8 +3,10 @@
 
 What this does, in order:
   1. Reads scripts/plugins.json (the list of plugins, credits and sample prompts).
-  2. Validates plugins.json, the plugin lists in the install scripts and every SKILL.md (name, description length,
-     no angle brackets). If anything fails it prints the problems and stops before it writes a file.
+  2. Validates plugins.json (each plugin entry's keys and values), the plugin lists in the install scripts, the LICENSE and
+     THIRD_PARTY_NOTICES.md files the bundle copies, each plugin's folder and LICENSE (the shadcn connector needs none) and
+     every SKILL.md (name, description length, no angle brackets, names unique across plugins). If anything fails it prints
+     the problems and stops before it writes a file.
   3. Writes each plugin's .claude-plugin/plugin.json, README.md and NOTICE.md.
   4. Builds the all-in-one bundle (website-dev-skills) from every plugin's skills.
   5. Writes .claude-plugin/marketplace.json, catalog.json and docs/SKILLS.md.
