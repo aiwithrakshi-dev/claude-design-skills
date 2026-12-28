@@ -44,6 +44,10 @@ consent is on you.
 
 - ffmpeg: the video, capture and reel skills, such as `browser-video-recording`, `html-reel` and `long-video-to-short`.
 - `digital-twin` also lists `whisper-cli`, Python 3.12 and Swift (macOS only) among its local tools.
+- `browser-video-recording` needs Python with Pillow, plus `ffmpeg` and `ffprobe`. It also names the DreamCut recorder
+  (`dreamcut record --app "<app>"`) for recording an app window on screen, only when you have it. Its renderer has a fallback that
+  runs macOS `screencapture` and briefly puts an overlay over the screen to copy the live cursor; the skill says never to
+  rely on it, and to pass a transparent cursor image (`cursor_asset`) every time.
 - `yt-dlp` reads YouTube and Vimeo links for `html-reel` and `url-to-motion-design`; both read X posts through the public
   `api.fxtwitter.com`, so those skills send the link you give them to that service.
 - `html-reel` can ask you to create a Python virtual environment at `~/.venvs/decursor` and `pip install` OpenCV and NumPy into it
