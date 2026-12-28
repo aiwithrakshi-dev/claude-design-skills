@@ -1,6 +1,7 @@
 """Writes README.md for the repository. Called by scripts/build.py."""
 import os
 import re
+from typing import Any
 
 RAW = "https://github.com/{repo}/raw/main/dist/{file}"
 
@@ -13,7 +14,7 @@ def _first(text: str, limit: int = 150) -> str:
     return s if len(s) <= limit else s[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
-def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_count: int) -> None:
+def write_readme(root: str, cfg: dict[str, Any], per_plugin: dict[str, list[dict[str, Any]]], total: int, bundle_count: int) -> None:
     """Write <root>/README.md, every line of it, so a hand edit to README.md is lost on the next build.
 
     root          repository root.
@@ -29,7 +30,11 @@ def write_readme(root: str, cfg: dict, per_plugin: dict, total: int, bundle_coun
     market = cfg["marketplace"]
     bundle = cfg["bundle"]
     plugins = cfg["plugins"]
-    size = lambda f: os.path.getsize(os.path.join(root, "dist", f)) / 1e6
+
+    def size(f: str) -> float:
+        """Size in MB of dist/<f>."""
+        return os.path.getsize(os.path.join(root, "dist", f)) / 1e6
+
     L: list[str] = []
     a = L.append
 
