@@ -79,6 +79,10 @@ consent is on you.
 The collection comes from Meng To's own workflow. Some skills refer to his voice, projects or private skills (names
 starting `meng-`), which are not included. Bring your own accounts and assets.
 
+`game-dev-combat-animation` is distilled from work on a game called Thornvigil. Its `scripts/install.sh` copies `scripts/tools/`
+into `.dream-loop/moves/` of a Thornvigil checkout, because the tools import files from the checkout (`../../src`), and stops
+with "not a Thornvigil checkout" in any other folder. It also stops unless the checkout's `.gitignore` lists `.dream-loop/`.
+
 Several skills were written for Codex, not Claude. `x-bookmark-quote-posts`, `write-like-meng-on-x`, `daily-ui-inspiration-capture`,
 `browser-video-recording` and a few more name "the Codex in-app browser", most of them adding "not Chrome"; the first two stop
 and report the blocker when it cannot attach. `codex-gpt-image-2-5-flare` uses Codex's built-in image generation, and
