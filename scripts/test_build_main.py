@@ -8,6 +8,7 @@ The settings build.py reads at import (its folders and plugins.json) are pointed
 scripts and README.md have their own tests, so their two steps are stubbed.
 """
 import io
+import json
 import os
 import shutil
 import sys
@@ -87,6 +88,21 @@ class Main(unittest.TestCase):
             self.assertIn(wanted, names)
         self.assertNotIn(".mcp.json", names)
         self.assertIn(".mcp.json", self.zipped("website-dev-shadcn-mcp"))
+
+    def test_the_bundle_manifest_and_readme_name_it_and_count_the_skills_it_holds(self):
+        # build.py writes these two by hand, apart from generated_files(), so no committed file pins them
+        self.run_main()
+        held = [n for n in self.zipped(build.BUNDLE) if n.startswith("skills/") and n.endswith("/SKILL.md")]
+        self.assertEqual(len(held), 2)
+        with zipfile.ZipFile(os.path.join(self.root, "dist", build.BUNDLE + ".plugin")) as z:
+            manifest = json.loads(z.read(".claude-plugin/plugin.json").decode("utf-8"))
+            bundle_readme = z.read("README.md").decode("utf-8")
+        self.assertEqual((manifest["name"], manifest["version"], manifest["license"]), (build.BUNDLE, build.VERSION, "MIT"))
+        self.assertEqual(manifest["author"], {"name": build.CFG["packager"]})
+        self.assertEqual((manifest["homepage"], manifest["repository"]), (build.REPO_URL, build.REPO_URL))
+        self.assertTrue(manifest["keywords"] and all(isinstance(k, str) and k for k in manifest["keywords"]))
+        self.assertIn(f"pack: {len(held)} skills ", manifest["description"])
+        self.assertIn(f"All {len(held)} skills from {build.REPO_URL} in one plugin.", bundle_readme)
 
     def test_a_licenses_folder_in_a_plugin_is_not_taken_for_a_licence_file(self):
         # REUSE-style plugins keep their texts in LICENSES/MIT.txt: the bundle copies LICENSE and LICENSE-* files, not folders
