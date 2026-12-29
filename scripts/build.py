@@ -336,7 +336,8 @@ def config_errors() -> list[str]:
     author, license, upstream or best_for (TABLE_KEYS) is refused too: it split a row of the README's tables into extra cells.
     A blank text value (`"author": ""`) and a `note` that is not text (a list, a number: the READMEs printed ['a', 'b'] or 5) are
     refused as well; the build wrote an empty "Original author:" and `"author": {"name": ""}` into every file that quotes them.
-    A key the build does not read (the typo "notes" for "note") is refused: the build dropped it and --check passed."""
+    A key the build does not read (the typo "notes" for "note") is refused: the build dropped it and --check passed. So is a text
+    value with a space or line break at either end: `"license": " MIT"` was written as an empty licence in plugin.json."""
     plugins = CFG["plugins"]
     if not isinstance(plugins, list):
         return ["scripts/plugins.json: plugins must be a list of plugin entries"]
@@ -362,6 +363,9 @@ def config_errors() -> list[str]:
         blank = [k for k in text_keys if isinstance(p.get(k), str) and not p[k].strip()]
         if blank:
             errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(blank)} must not be blank")
+        padded = [k for k in text_keys if isinstance(p.get(k), str) and p[k].strip() and p[k] != p[k].strip()]
+        if padded:   # license " MIT": split(" ")[0] is "", so plugin.json got an empty licence
+            errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(padded)} must not start or end with a space or line break")
         broken = [k for k in TABLE_KEYS if isinstance(p.get(k), str) and ("|" in p[k] or "\n" in p[k])]
         if broken:
             errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(broken)} must not hold a | or a line break (it goes into a Markdown table row)")

@@ -353,6 +353,19 @@ class ConfigErrors(unittest.TestCase):
             with self.subTest(note=note):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", note=note)]), [])
 
+    def test_a_text_value_with_a_space_at_either_end_is_refused_and_named(self):
+        # license " MIT" passed --check and went into plugin.json as "" (the licence is the text before the first space)
+        for key in (k for k in build.PLUGIN_KEYS if k not in ("name", "samples")):
+            for padded in (" x", "x "):
+                with self.subTest(key=key, value=padded):
+                    self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", **{key: padded})]),
+                                     [f"scripts/plugins.json: plugin one: {key} must not start or end with a space or line break"])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", title="x\n", license=" MIT")]),
+                         ["scripts/plugins.json: plugin one: title, license must not start or end with a space or line break"])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one ")]),
+                         ["scripts/plugins.json: plugin one : name must not start or end with a space or line break"])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", license="MIT (see file)")]), [])   # spaces inside are fine
+
     def test_a_key_the_build_does_not_read_is_refused_and_named(self):
         # "notes" for "note" passed --check, and the plugin README and the Requirements list lost the warning without a word
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", notes="Needs a key.")]),
