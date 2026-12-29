@@ -271,7 +271,7 @@ def write_readme(root: str, cfg: dict[str, Any], per_plugin: dict[str, list[dict
     a("scripts/plugins.json              plugin names, credits and sample prompts (edit this, then build)")
     a("scripts/build.py                  validator and builder")
     a("scripts/test_build.py             tests for the validator's checks (needs PyYAML, like build.py)")
-    a("scripts/test_build_main.py        tests for a whole build in a temporary folder: dist/, the bundle and what --check leaves alone")
+    a("scripts/test_build_main.py        tests for a whole build in a temporary folder: dist/, the bundle and what --check leaves alone (needs PyYAML)")
     a("scripts/test_readme.py            tests for readme.py (standard library only)")
     a("scripts/test_install.py           tests for install-claude-code.sh (standard library only; needs bash)")
     a("scripts/readme.py                 writes this README.md (build.py runs it)")
