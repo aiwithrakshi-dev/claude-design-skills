@@ -201,7 +201,7 @@ def plugin_meta(p: dict[str, Any], skills: list[Skill]) -> dict[str, str]:
         "keywords": ["website", "frontend", "design", "ui", "ux", "animation", p["category"].lower()],
     }
 
-    upstream_links = " + ".join(f"[{u.strip().split(' ')[0]}](https://github.com/{u.strip().split(' ')[0]})" for u in p["upstream"].split("+") if "/" in u)
+    upstream_links = " + ".join(f"[{u.strip().split(' ')[0]}](https://github.com/{u.strip().split(' ')[0]})" for u in p["upstream"].split("+") if "/" in u.strip().split(" ")[0])
     lines = [
         f"# {p['name']}",
         "",

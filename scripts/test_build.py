@@ -813,6 +813,17 @@ class PluginMeta(unittest.TestCase):
         self.assertIn("- **Original source:** no slash here", two)
 
     @with_fake_config
+    def test_a_slash_after_the_first_word_is_not_taken_for_a_repository(self):
+        # readme.py's credits table links a piece only when its FIRST word is owner/name; the plugin README must agree, or it
+        # shows a link to github.com/Some for "Some Org (see a/b)" where the main README shows the text
+        plugin = dict(FAKE_PLUGINS[0], upstream="Some Org (see a/b)")
+        text = build.plugin_meta(plugin, FAKE_SKILLS)["plugins/website-dev-one/README.md"]
+        self.assertIn("- **Original source:** Some Org (see a/b)\n", text)
+        self.assertNotIn("github.com/Some", text)
+        mixed = dict(FAKE_PLUGINS[0], upstream="ann/one (fork) + Some Org (see a/b)")
+        self.assertIn("- **Original source:** [ann/one](https://github.com/ann/one)\n", build.plugin_meta(mixed, FAKE_SKILLS)["plugins/website-dev-one/README.md"])
+
+    @with_fake_config
     def test_an_optional_note_is_shown_before_the_prompts(self):
         plain = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
         self.assertNotIn("Before you use it", plain)
