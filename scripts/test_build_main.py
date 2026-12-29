@@ -119,6 +119,17 @@ class Main(unittest.TestCase):
         self.assertEqual((total, bundle_count), (2, 2))
         self.assertEqual(zipped_first, [True])
 
+    def test_a_build_folder_left_by_an_interrupted_build_is_cleared_first(self):
+        # The bundle is assembled in build/: a folder left there by a build that was stopped half way must neither make
+        # the next build fail (os.makedirs of .claude-plugin raised FileExistsError) nor leak its files into the archive.
+        left = os.path.join(self.root, "build", build.BUNDLE)
+        write(os.path.join(left, "stale.txt"), "left over")
+        os.makedirs(os.path.join(left, ".claude-plugin"))
+        code, out = self.run_main()
+        self.assertIsNone(code, out)
+        self.assertNotIn("stale.txt", self.zipped(build.BUNDLE))
+        self.assertFalse(os.path.exists(os.path.join(left, "stale.txt")))
+
     def test_a_licenses_folder_in_a_plugin_is_not_taken_for_a_licence_file(self):
         # REUSE-style plugins keep their texts in LICENSES/MIT.txt: the bundle copies LICENSE and LICENSE-* files, not folders
         write(os.path.join(self.root, "plugins", "website-dev-alpha", "LICENSES", "MIT.txt"), "MIT text")
