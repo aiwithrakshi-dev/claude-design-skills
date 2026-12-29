@@ -886,6 +886,19 @@ class GeneratedFiles(unittest.TestCase):
                                                  "upstream": "ann/one + bob/two", "skills": 2})
         self.assertEqual(catalog["skills"], self.CATALOG)
 
+    def test_the_json_files_keep_non_ascii_text_as_it_is_not_as_u_escapes(self):
+        # the files are read by people and diffed in git: "Zoë" must not be written as "Zo\u00eb". catalog.json was the only one tested
+        plugin = dict(FAKE_PLUGINS[0], author="Zoë", title="Ünï", best_for="Café pages.")
+        with mock.patch.multiple(build, CFG={"packager": "Pack Er", "plugins": [plugin]}, REPO="o/r", REPO_URL="https://github.com/o/r",
+                                 MARKET="mk", BUNDLE="bundle-x", VERSION="9.9.9"):
+            manifest = build.plugin_meta(plugin, FAKE_SKILLS)["plugins/website-dev-one/.claude-plugin/plugin.json"]
+            market = build.marketplace_json(2)
+        self.assertEqual(json.loads(manifest)["author"], {"name": "Zoë"})
+        self.assertIn('"author": {\n    "name": "Zoë"\n  }', manifest)
+        self.assertIn("Ünï: Café pages.", market)
+        for text in (manifest, market):
+            self.assertNotIn("\\u", text)
+
     @with_fake_config
     def test_skills_doc_skips_plugins_without_skills_and_marks_manual_ones(self):
         doc = build.skills_doc(self.PER_PLUGIN, 2)
