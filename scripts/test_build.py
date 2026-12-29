@@ -18,19 +18,21 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from typing import Any, Callable
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build  # noqa: E402  (loads scripts/plugins.json, so a broken file stops the tests with its own message)
+import yaml  # noqa: E402  (build.py needs it, so it is there once build has loaded)
 
 
-def write(path, text):
+def write(path: str, text: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 
 
-def skill_md(name="my-skill", description="Does a thing."):
+def skill_md(name: str = "my-skill", description: str = "Does a thing.") -> str:
     return f"---\nname: {name}\ndescription: {description}\n---\nBody.\n"
 
 
@@ -38,21 +40,21 @@ FULL_PLUGIN = {**{k: "x" for k in build.PLUGIN_KEYS}, "samples": ["x"]}
 
 
 class TextHelpers(unittest.TestCase):
-    def test_first_sentence_stops_at_the_first_terminator(self):
+    def test_first_sentence_stops_at_the_first_terminator(self) -> None:
         self.assertEqual(build.first_sentence("One thing. Another thing."), "One thing.")
         self.assertEqual(build.first_sentence("Really? Yes."), "Really?")
 
-    def test_first_sentence_without_a_terminator_is_the_whole_text(self):
+    def test_first_sentence_without_a_terminator_is_the_whole_text(self) -> None:
         self.assertEqual(build.first_sentence("no full stop here"), "no full stop here")
 
-    def test_first_sentence_cuts_a_long_sentence_at_a_word(self):
+    def test_first_sentence_cuts_a_long_sentence_at_a_word(self) -> None:
         text = "alpha beta gamma delta epsilon zeta eta theta."
         cut = build.first_sentence(text, limit=20)
         self.assertEqual(cut, "alpha beta gamma…")  # "gamma" is whole: the next word ("delta") would pass the limit
         self.assertLessEqual(len(cut), 20)
         self.assertEqual(build.first_sentence(text, limit=len(text)), text)  # exactly at the limit is kept
 
-    def test_first_sentence_without_a_limit_keeps_170_characters(self):
+    def test_first_sentence_without_a_limit_keeps_170_characters(self) -> None:
         # the plugin README tables call it with no limit; readme.py has its own copy, with 150, for the main README
         fits = "a" * 169 + "."
         self.assertEqual(len(fits), 170)
@@ -60,11 +62,11 @@ class TextHelpers(unittest.TestCase):
         too_long = "a" * 170 + "."   # one over: cut, and the "…" counts toward the 170
         self.assertEqual(build.first_sentence(too_long), "a" * 169 + "…")
 
-    def test_md_escape_protects_table_cells(self):
+    def test_md_escape_protects_table_cells(self) -> None:
         self.assertEqual(build.md_escape("a | b"), "a \\| b")
         self.assertEqual(build.md_escape("plain"), "plain")
 
-    def test_write_text_makes_folders_and_writes_utf8(self):
+    def test_write_text_makes_folders_and_writes_utf8(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp):
             build.write_text("a/b/c.txt", "ಕನ್ನಡ …")
             with open(os.path.join(tmp, "a", "b", "c.txt"), encoding="utf-8") as f:
@@ -72,90 +74,90 @@ class TextHelpers(unittest.TestCase):
 
 
 class ValidateSkill(unittest.TestCase):
-    def problems(self, text, folder="my-skill"):
+    def problems(self, text: str, folder: str = "my-skill") -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, folder, "SKILL.md")
             write(path, text)
             return build.validate_skill("plug", folder, path)
 
-    def test_a_good_skill_has_no_problems(self):
+    def test_a_good_skill_has_no_problems(self) -> None:
         self.assertEqual(self.problems(skill_md()), [])
 
-    def test_name_must_match_its_folder(self):
+    def test_name_must_match_its_folder(self) -> None:
         errors = self.problems(skill_md(name="other-name"))
         self.assertEqual(len(errors), 1)
         self.assertIn("must match its folder name", errors[0])
 
-    def test_name_format(self):
+    def test_name_format(self) -> None:
         errors = self.problems(skill_md(name="My_Skill"), folder="My_Skill")
         self.assertEqual(errors, ["plug/My_Skill: name 'My_Skill' must be lowercase letters, digits and hyphens (max 64)"])
 
-    def test_name_may_not_contain_a_reserved_word(self):
+    def test_name_may_not_contain_a_reserved_word(self) -> None:
         for name in ("claude-helper", "my-anthropic-skill"):
             errors = self.problems(skill_md(name=name), folder=name)
             self.assertEqual(errors, [f"plug/{name}: name may not contain a reserved word"])
 
-    def test_name_longer_than_64_is_rejected(self):
+    def test_name_longer_than_64_is_rejected(self) -> None:
         name = "a" * 65
         self.assertTrue(any("max 64" in e for e in self.problems(skill_md(name=name), folder=name)))
         name = "a" * 64
         self.assertEqual(self.problems(skill_md(name=name), folder=name), [])
 
-    def test_a_numeric_name_is_read_as_text_not_crashed_on(self):
+    def test_a_numeric_name_is_read_as_text_not_crashed_on(self) -> None:
         # YAML turns `name: 123` into the integer 123; the checks need text, so validate_skill converts it
         self.assertEqual(self.problems(skill_md(name="123"), folder="123"), [])
         errors = self.problems(skill_md(name="123"), folder="456")
         self.assertEqual(errors, ["plug/456: name '123' must match its folder name"])
 
-    def test_description_limits(self):
+    def test_description_limits(self) -> None:
         self.assertEqual(self.problems(skill_md(description="d" * 1024)), [])
         errors = self.problems(skill_md(description="d" * 1025))
         self.assertEqual(len(errors), 1)
         self.assertEqual(errors, ["plug/my-skill: description is 1025 characters (max 1024)"])
 
-    def test_description_may_not_have_angle_brackets(self):
+    def test_description_may_not_have_angle_brackets(self) -> None:
         for d in ("use <b> tags", "a > b", "'a < b'"):
             errors = self.problems(skill_md(description=d))
             self.assertTrue(any("angle brackets" in e for e in errors), d)
 
-    def test_missing_description(self):
+    def test_missing_description(self) -> None:
         errors = self.problems("---\nname: my-skill\n---\nBody.\n")
         self.assertEqual(errors, ["plug/my-skill: description is missing"])
 
-    def test_a_missing_or_empty_name_is_reported_as_missing(self):
+    def test_a_missing_or_empty_name_is_reported_as_missing(self) -> None:
         # a bare `name:` parses to None, which used to be checked as the text "None" and reported twice
         for fm in ("description: Does a thing.", "name:\ndescription: Does a thing.", "name: ''\ndescription: Does a thing.", "name: ' '\ndescription: Does a thing."):
             with self.subTest(frontmatter=fm):
                 self.assertEqual(self.problems(f"---\n{fm}\n---\nBody.\n"), ["plug/my-skill: name is missing"])
 
-    def test_a_blank_description_is_missing(self):
+    def test_a_blank_description_is_missing(self) -> None:
         for value in ("''", "' '", "~", "|\n  "):
             with self.subTest(description=value):
                 self.assertEqual(self.problems(f"---\nname: my-skill\ndescription: {value}\n---\nBody.\n"),
                                  ["plug/my-skill: description is missing"])
 
-    def test_a_description_that_is_not_text_is_reported(self):
+    def test_a_description_that_is_not_text_is_reported(self) -> None:
         # these used to pass, and the catalog and README then showed str() of the list or number
         for value, kind in (("[a, b]", "list"), ("12", "int"), ("true", "bool")):
             with self.subTest(description=value):
                 self.assertEqual(self.problems(f"---\nname: my-skill\ndescription: {value}\n---\nBody.\n"),
                                  [f"plug/my-skill: description must be text, but it parsed as {kind}"])
 
-    def test_no_frontmatter(self):
+    def test_no_frontmatter(self) -> None:
         self.assertEqual(self.problems("Just text.\n"), ["plug/my-skill: SKILL.md has no valid YAML frontmatter"])
 
-    def test_broken_yaml_names_the_plugin_skill_and_position(self):
+    def test_broken_yaml_names_the_plugin_skill_and_position(self) -> None:
         errors = self.problems("---\nname: my-skill\ndescription: [unclosed\n---\nBody.\n")
         self.assertEqual(len(errors), 1)
         self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md frontmatter is not valid YAML: .*\(line \d+, column \d+\)$")
 
-    def test_the_yaml_error_position_is_a_line_of_the_skill_md_file(self):
+    def test_the_yaml_error_position_is_a_line_of_the_skill_md_file(self) -> None:
         # The frontmatter starts on line 2 of SKILL.md, and the stray tab is the first character of line 3.
         errors = self.problems("---\nname: my-skill\n\tdescription: x\n---\nBody.\n")
         self.assertEqual(len(errors), 1)
         self.assertTrue(errors[0].endswith("(line 3, column 1)"), errors[0])
 
-    def test_a_file_that_is_not_utf_8_is_reported_not_raised(self):
+    def test_a_file_that_is_not_utf_8_is_reported_not_raised(self) -> None:
         # a SKILL.md saved as Windows-1252 ("caf\xe9") used to stop skills_of, and so the whole build and --check, with a UnicodeDecodeError
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "skills", "my-skill", "SKILL.md")
@@ -168,7 +170,7 @@ class ValidateSkill(unittest.TestCase):
         self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md is not UTF-8 text \(.+ at byte \d+\); save it as UTF-8$")
         self.assertEqual([(s["name"], s["description"]) for s in skills], [("my-skill", "")])
 
-    def test_a_byte_order_mark_is_named_not_reported_as_missing_frontmatter(self):
+    def test_a_byte_order_mark_is_named_not_reported_as_missing_frontmatter(self) -> None:
         # the BOM hides the opening "---", so the file used to be reported as having "no valid YAML frontmatter"
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "my-skill", "SKILL.md")
@@ -182,69 +184,69 @@ class ValidateSkill(unittest.TestCase):
 
 
 class ReadSkill(unittest.TestCase):
-    def read(self, text):
+    def read(self, text: str) -> tuple[Any, str]:
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "SKILL.md")
             with open(path, "w", encoding="utf-8", newline="") as f:  # newline="" keeps \r\n as typed
                 f.write(text)
             return build.read_skill(path)
 
-    def test_the_frontmatter_is_the_parsed_block_and_the_body_is_what_follows_it(self):
+    def test_the_frontmatter_is_the_parsed_block_and_the_body_is_what_follows_it(self) -> None:
         self.assertEqual(self.read("---\nname: a\ndescription: B.\n---\nBody line.\n"),
                          ({"name": "a", "description": "B."}, "Body line.\n"))
 
-    def test_a_file_without_a_block_has_no_frontmatter_and_keeps_all_its_text(self):
+    def test_a_file_without_a_block_has_no_frontmatter_and_keeps_all_its_text(self) -> None:
         self.assertEqual(self.read("Just text.\n"), (None, "Just text.\n"))
         self.assertEqual(self.read("Intro\n---\nname: a\n---\nB\n"), (None, "Intro\n---\nname: a\n---\nB\n"))  # must open the file
 
-    def test_a_blank_block_is_an_empty_mapping_not_none(self):
+    def test_a_blank_block_is_an_empty_mapping_not_none(self) -> None:
         self.assertEqual(self.read("---\n\n---\nBody\n"), ({}, "Body\n"))
 
-    def test_dashes_directly_over_dashes_are_not_a_block(self):
+    def test_dashes_directly_over_dashes_are_not_a_block(self) -> None:
         # FM_RE needs a line between the two `---`, so this file has no frontmatter, unlike the blank block above
         self.assertEqual(self.read("---\n---\nBody\n"), (None, "---\n---\nBody\n"))
 
-    def test_a_block_that_parses_to_nothing_is_an_empty_mapping(self):
+    def test_a_block_that_parses_to_nothing_is_an_empty_mapping(self) -> None:
         for block in ("# only a comment", "null", "[]", "0"):
             with self.subTest(block=block):
                 self.assertEqual(self.read(f"---\n{block}\n---\nBody\n"), ({}, "Body\n"))
 
-    def test_a_dashed_line_in_the_body_does_not_end_the_block_early(self):
+    def test_a_dashed_line_in_the_body_does_not_end_the_block_early(self) -> None:
         fm, body = self.read("---\nname: a\n---\nOne\n---\nTwo\n")
         self.assertEqual((fm, body), ({"name": "a"}, "One\n---\nTwo\n"))
 
-    def test_windows_line_endings_are_accepted(self):
+    def test_windows_line_endings_are_accepted(self) -> None:
         self.assertEqual(self.read("---\r\nname: a\r\n---\r\nBody\r\n"), ({"name": "a"}, "Body\n"))
 
-    def test_a_block_that_is_not_a_mapping_is_returned_as_it_parsed(self):
+    def test_a_block_that_is_not_a_mapping_is_returned_as_it_parsed(self) -> None:
         # validate_skill is what rejects it, with "no valid YAML frontmatter"
         self.assertEqual(self.read("---\n- a\n- b\n---\nBody\n"), (["a", "b"], "Body\n"))
 
-    def test_broken_yaml_raises_for_the_caller_to_report(self):
-        with self.assertRaises(build.yaml.YAMLError):
+    def test_broken_yaml_raises_for_the_caller_to_report(self) -> None:
+        with self.assertRaises(yaml.YAMLError):
             self.read("---\nname: [oops\n---\n")
 
 
 class YamlProblem(unittest.TestCase):
-    def error(self, text):
+    def error(self, text: str) -> yaml.YAMLError:
         try:
-            build.yaml.safe_load(text)
-        except build.yaml.YAMLError as err:
+            yaml.safe_load(text)
+        except yaml.YAMLError as err:
             return err
         self.fail("the text parsed")
 
-    def test_the_position_is_a_line_and_column_of_the_skill_md_file(self):
+    def test_the_position_is_a_line_and_column_of_the_skill_md_file(self) -> None:
         # the block starts on line 2 of SKILL.md, so line 1 of the YAML is line 2 of the file
         err = self.error("a: [unclosed")
         self.assertEqual(build.yaml_problem(err), f"{err.problem} (line 2, column 13)")   # one line: PyYAML's own text spans three
         self.assertTrue(build.yaml_problem(self.error("a: 1\n\tb: 2")).endswith("(line 3, column 1)"))  # the tab opens YAML line 2
 
-    def test_an_error_without_a_position_is_just_its_text(self):
+    def test_an_error_without_a_position_is_just_its_text(self) -> None:
         self.assertEqual(build.yaml_problem(ValueError("boom")), "boom")
 
 
 class Fail(unittest.TestCase):
-    def test_it_prints_every_error_under_a_heading_and_exits_with_status_1(self):
+    def test_it_prints_every_error_under_a_heading_and_exits_with_status_1(self) -> None:
         out = io.StringIO()
         with mock.patch("sys.stdout", out), self.assertRaises(SystemExit) as stop:
             build.fail(["one: wrong", "two: wrong"])
@@ -253,7 +255,7 @@ class Fail(unittest.TestCase):
 
 
 class SkillsOf(unittest.TestCase):
-    def test_lists_skills_in_folder_order_with_flags(self):
+    def test_lists_skills_in_folder_order_with_flags(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             write(os.path.join(tmp, "skills", "b-skill", "SKILL.md"),
                   "---\nname: b-skill\ndescription: |\n  Second\n  line.\ndisable-model-invocation: true\n---\n")
@@ -264,11 +266,11 @@ class SkillsOf(unittest.TestCase):
         self.assertEqual([s["manual"] for s in skills], [False, True])
         self.assertEqual(skills[1]["description"], "Second line.")  # whitespace collapsed
 
-    def test_a_plugin_without_a_skills_folder_has_none(self):
+    def test_a_plugin_without_a_skills_folder_has_none(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(build.skills_of(tmp), [])
 
-    def test_broken_frontmatter_gives_an_empty_description(self):
+    def test_broken_frontmatter_gives_an_empty_description(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             write(os.path.join(tmp, "skills", "bad", "SKILL.md"), "---\nname: bad\ndescription: [oops\n---\n")
             write(os.path.join(tmp, "skills", "none", "SKILL.md"), "no frontmatter at all")
@@ -277,32 +279,32 @@ class SkillsOf(unittest.TestCase):
 
 
 class ConfigErrors(unittest.TestCase):
-    def errors(self, plugins):
+    def errors(self, plugins: Any) -> list[str]:   # Any: some tests pass what is not a list on purpose
         with mock.patch.object(build, "CFG", {"plugins": plugins}):
             return build.config_errors()
 
-    def test_complete_unique_entries_pass(self):
+    def test_complete_unique_entries_pass(self) -> None:
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one"), dict(FULL_PLUGIN, name="two")]), [])
 
-    def test_missing_keys_are_named(self):
+    def test_missing_keys_are_named(self) -> None:
         entry = {k: "x" for k in build.PLUGIN_KEYS if k not in ("category", "samples")}
         self.assertEqual(self.errors([entry]), ["scripts/plugins.json: plugin x has no category, samples"])
 
-    def test_an_entry_without_a_name_is_named_by_its_position(self):
+    def test_an_entry_without_a_name_is_named_by_its_position(self) -> None:
         entry = {k: v for k, v in FULL_PLUGIN.items() if k != "name"}
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one"), entry]), ["scripts/plugins.json: plugin #2 has no name"])
 
-    def test_a_plugin_listed_twice_is_reported_once_per_repeat(self):
+    def test_a_plugin_listed_twice_is_reported_once_per_repeat(self) -> None:
         errors = self.errors([dict(FULL_PLUGIN, name="one")] * 3)
         self.assertEqual(errors, ["scripts/plugins.json: plugin one is listed more than once"] * 2)
 
-    def test_samples_that_are_one_string_or_not_text_are_refused(self):
+    def test_samples_that_are_one_string_or_not_text_are_refused(self) -> None:
         for samples in ("Make a hero", [1], None):
             with self.subTest(samples=samples):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", samples=samples)]),
                                  ["scripts/plugins.json: plugin one: samples must be a list of prompts"])
 
-    def test_a_pipe_or_line_break_in_a_table_cell_is_refused_and_named_per_key(self):
+    def test_a_pipe_or_line_break_in_a_table_cell_is_refused_and_named_per_key(self) -> None:
         for key in build.TABLE_KEYS:
             for bad in ("A | B", "line one\nline two"):
                 with self.subTest(key=key, value=bad):
@@ -311,27 +313,27 @@ class ConfigErrors(unittest.TestCase):
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", author="A | B", best_for="x\ny")]),
                          ["scripts/plugins.json: plugin one: author, best_for must not hold a | or a line break (it goes into a Markdown table row)"])
 
-    def test_the_keys_that_are_not_table_cells_may_hold_a_pipe(self):
+    def test_the_keys_that_are_not_table_cells_may_hold_a_pipe(self) -> None:
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", title="A | B", samples=["Try a | b."])]), [])
 
-    def test_plugins_that_is_not_a_list_is_refused(self):
+    def test_plugins_that_is_not_a_list_is_refused(self) -> None:
         for plugins in ({}, {"website-dev-gsap": FULL_PLUGIN}, "website-dev-gsap", None):
             with self.subTest(plugins=plugins):
                 self.assertEqual(self.errors(plugins), ["scripts/plugins.json: plugins must be a list of plugin entries"])
 
-    def test_an_entry_that_is_not_an_object_is_named_by_its_position(self):
+    def test_an_entry_that_is_not_an_object_is_named_by_its_position(self) -> None:
         keys = ", ".join(build.PLUGIN_KEYS)
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one"), "oops", None, ["name"]]),
                          [f"scripts/plugins.json: plugin #{i} must be an object with {keys}" for i in (2, 3, 4)])
 
-    def test_a_value_that_is_not_text_is_named(self):
+    def test_a_value_that_is_not_text_is_named(self) -> None:
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", title=5, license=None)]),
                          ["scripts/plugins.json: plugin one: title, license must be text"])
         for name in (5, ["one"], None):
             with self.subTest(name=name):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name=name)]), ["scripts/plugins.json: plugin #1: name must be text"])
 
-    def test_a_blank_text_value_is_refused_and_named(self):
+    def test_a_blank_text_value_is_refused_and_named(self) -> None:
         # "author": "" gave an empty "Original author:" line and "author": {"name": ""} in plugin.json, and passed --check
         for key in (k for k in build.PLUGIN_KEYS if k not in ("name", "samples")):
             for blank in ("", "   "):
@@ -342,8 +344,9 @@ class ConfigErrors(unittest.TestCase):
                          ["scripts/plugins.json: plugin one: title, author must not be blank"])
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="  ")]), ["scripts/plugins.json: plugin #1: name must not be blank"])
 
-    def test_a_note_must_be_text_when_there_is_one_but_may_be_left_out_or_empty(self):
+    def test_a_note_must_be_text_when_there_is_one_but_may_be_left_out_or_empty(self) -> None:
         # a list or a number passed --check, and the READMEs then showed "['a', 'b']" or "5" as the plugin's note
+        note: object
         for note in (["a", "b"], 5, None, {"a": "b"}, True):
             with self.subTest(note=note):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", note=note)]), ["scripts/plugins.json: plugin one: note must be text"])
@@ -353,7 +356,7 @@ class ConfigErrors(unittest.TestCase):
             with self.subTest(note=note):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", note=note)]), [])
 
-    def test_a_text_value_with_a_space_at_either_end_is_refused_and_named(self):
+    def test_a_text_value_with_a_space_at_either_end_is_refused_and_named(self) -> None:
         # license " MIT" passed --check and went into plugin.json as "" (the licence is the text before the first space)
         for key in (k for k in build.PLUGIN_KEYS if k not in ("name", "samples")):
             for padded in (" x", "x "):
@@ -366,7 +369,7 @@ class ConfigErrors(unittest.TestCase):
                          ["scripts/plugins.json: plugin one : name must not start or end with a space or line break"])
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", license="MIT (see file)")]), [])   # spaces inside are fine
 
-    def test_a_key_the_build_does_not_read_is_refused_and_named(self):
+    def test_a_key_the_build_does_not_read_is_refused_and_named(self) -> None:
         # "notes" for "note" passed --check, and the plugin README and the Requirements list lost the warning without a word
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", notes="Needs a key.")]),
                          ["scripts/plugins.json: plugin one has notes, which the build does not read (a typo? the keys are "
@@ -376,10 +379,10 @@ class ConfigErrors(unittest.TestCase):
         self.assertIn("plugin one has colour, Note, which", errors[0])
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", note="Needs a key.")]), [])   # "note" is the one optional key
 
-    def test_the_real_plugins_json_is_clean(self):
+    def test_the_real_plugins_json_is_clean(self) -> None:
         self.assertEqual(build.config_errors(), [])
 
-    def test_a_skill_count_typed_into_a_title_matches_the_plugin_folder(self):
+    def test_a_skill_count_typed_into_a_title_matches_the_plugin_folder(self) -> None:
         # "Meng To Collection (223 skills)" is typed by hand in plugins.json, so it goes stale when a skill is added or removed.
         checked = 0
         for p in build.CFG["plugins"]:
@@ -390,7 +393,7 @@ class ConfigErrors(unittest.TestCase):
                 self.assertEqual(int(m.group(1)), real, f"{p['name']}: the title says {m.group(1)} skills, the folder has {real}")
         self.assertGreater(checked, 0, "no plugin title quotes a skill count any more: this test can be removed")
 
-    def test_the_third_party_notices_table_lists_every_plugin_with_its_author_and_licence(self):
+    def test_the_third_party_notices_table_lists_every_plugin_with_its_author_and_licence(self) -> None:
         # The table in THIRD_PARTY_NOTICES.md is typed by hand, so a plugin renamed, added or re-credited in plugins.json can leave it behind.
         with open(os.path.join(build.ROOT, "THIRD_PARTY_NOTICES.md"), encoding="utf-8") as f:
             rows = {m.group(1): (m.group(2), m.group(3)) for m in re.finditer(r"^\| (website-dev-[a-z0-9-]+) \| ([^|]+) \| [^|]+ \| ([^|]+) \|$", f.read(), re.M)}
@@ -400,7 +403,7 @@ class ConfigErrors(unittest.TestCase):
             self.assertEqual(author, p["author"], p["name"])
             self.assertEqual(licence.split(" ")[0], p["license"].split(" ")[0], p["name"])
 
-    def test_the_third_party_notices_source_column_links_the_repositories_plugins_json_credits(self):
+    def test_the_third_party_notices_source_column_links_the_repositories_plugins_json_credits(self) -> None:
         # The Source column is typed by hand too: a repository that moved or was renamed in plugins.json (or a second upstream
         # added with " + ") would leave the notice pointing at the old one. A row that links no GitHub repository, such as the
         # shadcn connector's docs page, is not compared.
@@ -416,7 +419,7 @@ class ConfigErrors(unittest.TestCase):
             self.assertEqual(linked, credited, f"{p['name']}: THIRD_PARTY_NOTICES.md links {sorted(linked)}, plugins.json credits {sorted(credited)}")
         self.assertGreater(checked, 10, "expected most plugins to link a GitHub repository")
 
-    def test_a_skill_named_in_a_sample_prompt_is_a_skill_of_that_plugin(self):
+    def test_a_skill_named_in_a_sample_prompt_is_a_skill_of_that_plugin(self) -> None:
         # Some sample prompts name a skill by hand: "/review-animations", "(refract-liquid-glass)" or "the design-taste-frontend
         # skill". A skill renamed upstream would leave a prompt in the READMEs that points at nothing. A name in brackets counts
         # only with a hyphen in it, so a one-word remark such as "(fast)" is not mistaken for a skill; "src/components" is not a name either.
@@ -437,30 +440,31 @@ class SkillNamesTypedIntoTheDocs(unittest.TestCase):
     /plugin:skill examples). Unlike the skill tables they are not read from the skills, so an upstream rename or a change to
     disable-model-invocation would leave them wrong. These tests read the committed README.md, docs/SKILLS.md and catalog.json."""
 
-    def setUp(self):
-        def read(rel):
+    def setUp(self) -> None:
+        def read(rel: str) -> str:
             with open(os.path.join(build.ROOT, *rel.split("/")), encoding="utf-8") as f:
                 return f.read()
         self.readme = read("README.md")
         self.docs = {"README.md": self.readme, "docs/SKILLS.md": read("docs/SKILLS.md")}
         self.skills = json.loads(read("catalog.json"))["skills"]
 
-    def test_the_skills_the_example_session_and_tips_name_exist(self):
+    def test_the_skills_the_example_session_and_tips_name_exist(self) -> None:
         named = [n for m in re.finditer(r"\(loads ([a-z0-9-]+)(?: and ([a-z0-9-]+))?\)", self.readme) for n in m.groups() if n]
         named += re.findall(r"\brun ([a-z0-9-]+) on it", self.readme)
         self.assertGreater(len(named), 0, "the README no longer names skills this way: update this test")
         known = {s["skill"] for s in self.skills}
         self.assertEqual([n for n in named if n not in known], [])
 
-    def test_the_skills_given_as_run_by_name_examples_are_run_by_name_only(self):
+    def test_the_skills_given_as_run_by_name_examples_are_run_by_name_only(self) -> None:
         m = re.search(r"Examples: ([^\n]*)\.\n", self.readme)
         self.assertTrue(m, "the README no longer has an 'Examples:' list of run-by-name skills: update this test")
+        assert m
         named = re.findall(r"`/([a-z0-9-]+)`", m.group(1))
         self.assertGreater(len(named), 0)
         manual = {s["skill"] for s in self.skills if s["manual_only"]}
         self.assertEqual([n for n in named if n not in manual], [])
 
-    def test_the_plugin_and_skill_in_each_call_example_exist(self):
+    def test_the_plugin_and_skill_in_each_call_example_exist(self) -> None:
         known = {s["invoke"] for s in self.skills} | {s["bundle_invoke"] for s in self.skills}
         for rel, text in self.docs.items():
             calls = re.findall(r"`(/website-dev-[a-z0-9-]+:[a-z0-9-]+)`", text)
@@ -472,37 +476,38 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
     """The "Repository layout" block and the relative links of the committed README.md are typed into readme.py, so they go
     stale when a file is renamed, added or removed (a test file was once left out of the layout). These tests read README.md."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         with open(os.path.join(build.ROOT, "README.md"), encoding="utf-8") as f:
             self.readme = f.read()
         block = re.search(r"^Repository layout:\n\n```text\n(.*?)\n```", self.readme, re.M | re.S)
         self.assertTrue(block, "README.md has no 'Repository layout:' block: update this test")
         # the first word of each line is a path; <name> stands for a plugin folder and * for any file name
+        assert block
         self.layout = [line.split()[0] for line in block.group(1).splitlines() if line.strip()]
 
-    def test_every_path_in_the_layout_exists(self):
+    def test_every_path_in_the_layout_exists(self) -> None:
         self.assertGreater(len(self.layout), 5)
         missing = [path for path in self.layout if not glob.glob(os.path.join(build.ROOT, path.replace("<name>", "*")))]
         self.assertEqual(missing, [])
 
-    def test_every_script_and_docs_page_is_in_the_layout(self):
+    def test_every_script_and_docs_page_is_in_the_layout(self) -> None:
         listed = [path.replace("<name>", "*") for path in self.layout]
         found = [f"{folder}/{name}" for folder, suffix in (("scripts", ""), ("docs", ".md")) for name in sorted(os.listdir(os.path.join(build.ROOT, folder)))
                  if os.path.isfile(os.path.join(build.ROOT, folder, name)) and name.endswith(suffix) and not name.startswith(".")]
         self.assertGreater(len(found), 5)
         self.assertEqual([f for f in found if not any(fnmatch.fnmatch(f, pattern) for pattern in listed)], [])
 
-    def test_every_docs_folder_is_in_the_layout(self):
+    def test_every_docs_folder_is_in_the_layout(self) -> None:
         folders = [f"docs/{name}/" for name in sorted(os.listdir(os.path.join(build.ROOT, "docs")))
                    if os.path.isdir(os.path.join(build.ROOT, "docs", name))]
         self.assertGreater(len(folders), 1)
         self.assertEqual([folder for folder in folders if folder not in self.layout], [])
 
-    def test_the_changelog_is_in_the_layout(self):
+    def test_the_changelog_is_in_the_layout(self) -> None:
         self.assertTrue(os.path.isfile(os.path.join(build.ROOT, "CHANGELOG.md")))
         self.assertIn("CHANGELOG.md", self.layout)
 
-    def test_option_4_names_every_skill_folder_that_another_skill_points_to(self):
+    def test_option_4_names_every_skill_folder_that_another_skill_points_to(self) -> None:
         # copying one skill folder by hand loses the folders it links to with ../, so the README names them (found by reading every .md under skills/)
         pointed_at = set()
         for md in glob.glob(os.path.join(build.ROOT, "plugins", "*", "skills", "*", "**", "*.md"), recursive=True):
@@ -517,10 +522,11 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
         self.assertGreater(len(pointed_at), 3)
         section = re.search(r"^### Option 4.*?^### ", self.readme, re.M | re.S)
         self.assertTrue(section, "README.md has no '### Option 4' section followed by another '### ' heading: update this test")
+        assert section
         option_4 = section.group(0)
         self.assertEqual([name for name in sorted(pointed_at) if f"`{name}`" not in option_4], [])
 
-    def test_every_relative_link_points_at_a_file_or_folder(self):
+    def test_every_relative_link_points_at_a_file_or_folder(self) -> None:
         links = [link.split("#")[0] for link in re.findall(r"\]\(([^)\s]+)\)", self.readme) if not link.startswith(("http", "#"))]
         self.assertGreater(len(links), 5)
         self.assertEqual([link for link in links if not os.path.exists(os.path.join(build.ROOT, link))], [])
@@ -533,20 +539,20 @@ class HandWrittenDocs(unittest.TestCase):
 
     DOCS = ("CHANGELOG.md", "docs/ADDING_A_PLUGIN.md")
 
-    def read(self, rel):
+    def read(self, rel: str) -> str:
         with open(os.path.join(build.ROOT, *rel.split("/")), encoding="utf-8") as f:
             return f.read()
 
-    def pages(self):
+    def pages(self) -> list[str]:
         folder = os.path.join(build.ROOT, "docs", "plugins")
         return sorted(n for n in os.listdir(folder) if n.startswith("website-dev-") and n.endswith(".md"))
 
-    def test_every_plugin_page_belongs_to_a_plugin_of_plugins_json(self):
+    def test_every_plugin_page_belongs_to_a_plugin_of_plugins_json(self) -> None:
         names = {p["name"] for p in build.CFG["plugins"]}
         self.assertGreater(len(self.pages()), 3)
         self.assertEqual([n for n in self.pages() if n[:-3] not in names], [])
 
-    def test_the_index_links_every_page_and_names_every_plugin(self):
+    def test_the_index_links_every_page_and_names_every_plugin(self) -> None:
         index = self.read("docs/plugins/README.md")
         table = re.findall(r"^\| \[`(website-dev-[a-z0-9-]+)`\]\(([^)]+)\) \|", index, re.M)
         without_page = index.split("## Plugins without a page", 1)[1]
@@ -558,8 +564,8 @@ class HandWrittenDocs(unittest.TestCase):
             self.assertTrue(in_table or f"`{p['name']}`" in without_page, f"{p['name']} is in neither the table nor 'Plugins without a page'")
             self.assertFalse(in_table and f"`{p['name']}`" in without_page, f"{p['name']} is listed as having a page and as having none")
 
-    def test_every_relative_link_and_anchor_in_the_hand_written_docs_resolves(self):
-        def anchors(rel):
+    def test_every_relative_link_and_anchor_in_the_hand_written_docs_resolves(self) -> None:
+        def anchors(rel: str) -> set[str]:
             text = re.sub(r"^```.*?^```", "", self.read(rel), flags=re.M | re.S)
             return {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#{1,6} +(.+?) *#*$", text, re.M)}
         pages = [f"docs/plugins/{n}" for n in self.pages()]
@@ -585,7 +591,7 @@ class CommittedGeneratedFilesAreCurrent(unittest.TestCase):
     write and writes nothing; this runs it on the repository itself. (README.md has its own test below, since --check
     leaves it out.)"""
 
-    def test_build_check_finds_every_generated_file_up_to_date(self):
+    def test_build_check_finds_every_generated_file_up_to_date(self) -> None:
         result = subprocess.run([sys.executable, "-B", os.path.join(build.ROOT, "scripts", "build.py"), "--check"],
                                 cwd=build.ROOT, capture_output=True, text=True, encoding="utf-8", check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -599,7 +605,7 @@ class CommittedReadmeIsCurrent(unittest.TestCase):
     README.md still said the old thing. This writes the README again in a temporary folder and compares it with the
     committed one. Nothing in the repository is written."""
 
-    def test_readme_md_is_what_readme_py_writes_now(self):
+    def test_readme_md_is_what_readme_py_writes_now(self) -> None:
         from readme import write_readme
         per_plugin = {p["name"]: build.skills_of(os.path.join(build.ROOT, "plugins", p["name"])) for p in build.CFG["plugins"]}
         total = sum(len(skills) for skills in per_plugin.values())
@@ -623,17 +629,17 @@ class CommittedReadmeIsCurrent(unittest.TestCase):
 class InstallScriptErrors(unittest.TestCase):
     PLUGINS = [{"name": "website-dev-gsap"}, {"name": "website-dev-21st"}]
 
-    def errors(self, sh_list, ps_list):
+    def errors(self, sh_list: str, ps_list: str) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
                 mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
             write(os.path.join(tmp, "scripts", "install-claude-code.sh"), f'#!/bin/bash\nALL="{sh_list}"\n')
             write(os.path.join(tmp, "scripts", "install-claude-code.ps1"), f"$All = @({ps_list})\n")
             return build.install_script_errors()
 
-    def test_matching_lists_pass(self):
+    def test_matching_lists_pass(self) -> None:
         self.assertEqual(self.errors("gsap 21st", '"gsap","21st"'), [])
 
-    def test_a_plugin_without_the_website_dev_prefix_is_refused(self):
+    def test_a_plugin_without_the_website_dev_prefix_is_refused(self) -> None:
         # both install scripts run `claude plugin install website-dev-<name>`: a plugin called "gsap" would be asked for as
         # "website-dev-gsap", which does not exist, while the two lists still agree with plugins.json
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
@@ -643,18 +649,18 @@ class InstallScriptErrors(unittest.TestCase):
             errors = build.install_script_errors()
         self.assertEqual(errors, ["scripts/plugins.json: plugin gsap2 does not start with website-dev-, which both install scripts put in front of every name"])
 
-    def test_the_order_does_not_matter(self):
+    def test_the_order_does_not_matter(self) -> None:
         self.assertEqual(self.errors("21st gsap", '"21st","gsap"'), [])
 
-    def test_a_plugin_missing_from_a_script_is_named(self):
+    def test_a_plugin_missing_from_a_script_is_named(self) -> None:
         errors = self.errors("gsap", '"gsap","21st"')
         self.assertEqual(errors, ["scripts/install-claude-code.sh: does not install 21st (listed in scripts/plugins.json)"])
 
-    def test_a_name_plugins_json_does_not_have_is_named(self):
+    def test_a_name_plugins_json_does_not_have_is_named(self) -> None:
         errors = self.errors("gsap 21st", '"gsap","21st","old-one"')
         self.assertEqual(errors, ["scripts/install-claude-code.ps1: lists old-one, which scripts/plugins.json does not have"])
 
-    def test_a_list_that_cannot_be_found_is_reported(self):
+    def test_a_list_that_cannot_be_found_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
                 mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
             write(os.path.join(tmp, "scripts", "install-claude-code.sh"), "echo no list here\n")
@@ -662,7 +668,7 @@ class InstallScriptErrors(unittest.TestCase):
             self.assertEqual(build.install_script_errors(),
                              ["scripts/install-claude-code.sh: its list of plugin names was not found"])
 
-    def test_an_unreadable_script_is_reported_not_raised(self):
+    def test_an_unreadable_script_is_reported_not_raised(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
                 mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
             write(os.path.join(tmp, "scripts", "install-claude-code.ps1"), '$All = @("gsap","21st")\n')
@@ -670,7 +676,7 @@ class InstallScriptErrors(unittest.TestCase):
         # the reason is the operating system's wording alone, with no "[Errno 2]" and no path (CHANGELOG.md quotes this text)
         self.assertEqual(errors, [f"scripts/install-claude-code.sh: cannot be read ({os.strerror(errno.ENOENT)})"])
 
-    def test_a_script_that_is_not_utf_8_is_reported_not_raised(self):
+    def test_a_script_that_is_not_utf_8_is_reported_not_raised(self) -> None:
         # a .ps1 saved as UTF-16 (its BOM is 0xFF 0xFE) used to stop the whole --check with a UnicodeDecodeError
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
                 mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
@@ -681,7 +687,7 @@ class InstallScriptErrors(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertRegex(errors[0], r"^scripts/install-claude-code\.ps1: is not UTF-8 text \(.+ at byte \d+\); save it as UTF-8$")
 
-    def test_a_non_utf_8_script_is_reported_whichever_script_it_is(self):
+    def test_a_non_utf_8_script_is_reported_whichever_script_it_is(self) -> None:
         # The .sh is read first: when it was the unreadable one nothing had been matched yet, so skipping its list
         # failed with UnboundLocalError. When the .ps1 is the unreadable one, the .sh's match is still in hand, so
         # that case alone cannot tell whether the .ps1's list was skipped or the old match was reused.
@@ -704,12 +710,12 @@ class InstallScriptErrors(unittest.TestCase):
         self.assertEqual([e.split(":")[0] for e in both], ["scripts/install-claude-code.sh", "scripts/install-claude-code.ps1"])
         self.assertTrue(all("is not UTF-8 text" in e for e in both))
 
-    def test_the_real_install_scripts_match_plugins_json(self):
+    def test_the_real_install_scripts_match_plugins_json(self) -> None:
         self.assertEqual(build.install_script_errors(), [])
 
 
 class FolderChecks(unittest.TestCase):
-    def test_left_out_names_unlisted_plugins_and_folders_without_a_skill_md(self):
+    def test_left_out_names_unlisted_plugins_and_folders_without_a_skill_md(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "PLUGINS_DIR", tmp), \
                 mock.patch.object(build, "CFG", {"plugins": [{"name": "listed"}]}):
             write(os.path.join(tmp, "listed", "skills", "ok", "SKILL.md"), skill_md("ok"))
@@ -722,14 +728,14 @@ class FolderChecks(unittest.TestCase):
         self.assertEqual(unlisted, ["plugins/newthing"])
         self.assertEqual(no_skill, ["plugins/listed/skills/shared-refs"])
 
-    def test_out_of_date_compares_each_file_with_the_text_the_build_would_write(self):
+    def test_out_of_date_compares_each_file_with_the_text_the_build_would_write(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp):
             write(os.path.join(tmp, "same.json"), "{}")
             write(os.path.join(tmp, "changed.json"), '{"old": true}')
             stale = build.out_of_date({"same.json": "{}", "changed.json": "{}", "missing.json": "{}"})
         self.assertEqual(stale, ["changed.json", "missing.json"])
 
-    def test_a_generated_file_that_is_not_utf_8_is_out_of_date_not_a_crash(self):
+    def test_a_generated_file_that_is_not_utf_8_is_out_of_date_not_a_crash(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp):
             with open(os.path.join(tmp, "latin1.md"), "wb") as f:
                 f.write(b"caf\xe9\n")
@@ -737,64 +743,64 @@ class FolderChecks(unittest.TestCase):
 
 
 class RootFileErrors(unittest.TestCase):
-    def test_a_missing_file_is_named_and_present_files_are_not(self):
+    def test_a_missing_file_is_named_and_present_files_are_not(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp):
             write(os.path.join(tmp, "LICENSE"), "MIT")
             self.assertEqual(build.root_file_errors(), ["THIRD_PARTY_NOTICES.md: missing (the all-in-one bundle includes a copy of it)"])
             write(os.path.join(tmp, "THIRD_PARTY_NOTICES.md"), "Notices.")
             self.assertEqual(build.root_file_errors(), [])
 
-    def test_the_real_repository_has_the_files_the_bundle_copies(self):
+    def test_the_real_repository_has_the_files_the_bundle_copies(self) -> None:
         self.assertEqual(build.root_file_errors(), [])
 
 
 class LoadConfig(unittest.TestCase):
-    def load(self, text):
+    def load(self, text: str) -> dict[str, Any]:
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "plugins.json")
             write(path, text)
             return build.load_config(path)
 
-    def test_a_complete_file_is_returned_as_it_is(self):
+    def test_a_complete_file_is_returned_as_it_is(self) -> None:
         text = '{"repo": "o/r", "marketplace": "m", "bundle": "b", "version": "1.0.0", "packager": "p", "plugins": []}'
         self.assertEqual(self.load(text)["repo"], "o/r")
 
-    def test_invalid_json_stops_with_a_message_that_names_the_file(self):
+    def test_invalid_json_stops_with_a_message_that_names_the_file(self) -> None:
         with self.assertRaises(SystemExit) as stop:
             self.load('{"repo": ')
         self.assertTrue(str(stop.exception).startswith("scripts/plugins.json is not valid JSON: "))
 
-    def test_missing_keys_are_all_named_in_one_message(self):
+    def test_missing_keys_are_all_named_in_one_message(self) -> None:
         with self.assertRaises(SystemExit) as stop:
             self.load('{"repo": "o/r", "marketplace": "m", "bundle": "b", "plugins": []}')
         self.assertEqual(str(stop.exception), "scripts/plugins.json has no version, packager")
 
     GOOD = {"repo": "o/r", "marketplace": "m", "bundle": "b", "version": "1.0.0", "packager": "p", "plugins": []}
 
-    def refused(self, **change):
+    def refused(self, **change: Any) -> str:
         with self.assertRaises(SystemExit) as stop:
             self.load(json.dumps({**self.GOOD, **change}))
         return str(stop.exception)
 
-    def test_a_file_that_is_not_one_json_object_is_refused_in_one_line(self):
+    def test_a_file_that_is_not_one_json_object_is_refused_in_one_line(self) -> None:
         for text in ("null", "5", '"text"', "[]", '[{"repo": "o/r"}]'):
             with self.subTest(text=text), self.assertRaises(SystemExit) as stop:
                 self.load(text)
             self.assertEqual(str(stop.exception), "scripts/plugins.json must hold one JSON object with repo, marketplace, bundle, version, packager and plugins")
 
-    def test_the_five_text_keys_must_be_text_that_is_not_empty(self):
+    def test_the_five_text_keys_must_be_text_that_is_not_empty(self) -> None:
         for key in ("repo", "marketplace", "bundle", "version", "packager"):
             for bad in (5, None, ["x"], "", "   "):
                 with self.subTest(key=key, value=bad):
                     self.assertEqual(self.refused(**{key: bad}), f"scripts/plugins.json: {key} must be text that is not empty")
         self.assertEqual(self.refused(repo=5, version=None), "scripts/plugins.json: repo, version must be text that is not empty")
 
-    def test_repo_must_be_owner_slash_name(self):
+    def test_repo_must_be_owner_slash_name(self) -> None:
         for bad in ("no-slash", "a/b/c", "/name", "owner/", "own er/name"):
             with self.subTest(repo=bad):
                 self.assertEqual(self.refused(repo=bad), f'scripts/plugins.json: repo must be "owner/name" as on github.com, not {bad!r}')
 
-    def test_a_file_that_is_not_utf_8_is_named_like_a_json_error(self):
+    def test_a_file_that_is_not_utf_8_is_named_like_a_json_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "plugins.json")
             with open(path, "wb") as f:
@@ -816,13 +822,13 @@ FAKE_SKILLS = [
 ]
 
 
-def with_fake_config(test):
+def with_fake_config(test: Callable[[Any], None]) -> Callable[[Any], None]:
     """Run `test` against a two-plugin plugins.json with a made-up repository, so no expected text depends on the real file."""
     patch = mock.patch.multiple(
         build, CFG={"packager": "Pack Er", "plugins": FAKE_PLUGINS}, REPO="o/r", REPO_URL="https://github.com/o/r",
         MARKET="mk", BUNDLE="bundle-x", VERSION="9.9.9")
 
-    def wrapper(self):
+    def wrapper(self: Any) -> None:
         with patch:
             test(self)
     return wrapper
@@ -830,13 +836,13 @@ def with_fake_config(test):
 
 class PluginMeta(unittest.TestCase):
     @with_fake_config
-    def test_writes_the_manifest_readme_and_notice_under_the_plugin_folder(self):
+    def test_writes_the_manifest_readme_and_notice_under_the_plugin_folder(self) -> None:
         files = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)
         self.assertEqual(sorted(files), ["plugins/website-dev-one/.claude-plugin/plugin.json",
                                          "plugins/website-dev-one/NOTICE.md", "plugins/website-dev-one/README.md"])
 
     @with_fake_config
-    def test_the_manifest_takes_the_licence_name_before_the_first_space(self):
+    def test_the_manifest_takes_the_licence_name_before_the_first_space(self) -> None:
         manifest = json.loads(build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/.claude-plugin/plugin.json"])
         self.assertEqual(manifest["license"], "MIT")
         self.assertEqual(manifest["version"], "9.9.9")
@@ -845,21 +851,21 @@ class PluginMeta(unittest.TestCase):
                          "One: 2 skills by Ann (MIT). Pages. Packaged by Pack Er in website-dev-skills.")
 
     @with_fake_config
-    def test_the_skill_count_is_singular_for_one_and_a_connector_for_none(self):
-        def readme_line(skills):
+    def test_the_skill_count_is_singular_for_one_and_a_connector_for_none(self) -> None:
+        def readme_line(skills: list[Any]) -> str:
             return build.plugin_meta(FAKE_PLUGINS[0], skills)["plugins/website-dev-one/README.md"].splitlines()[2]
         self.assertIn(" · 1 skill · ", readme_line(FAKE_SKILLS[:1]))
         self.assertIn(" · 2 skills · ", readme_line(FAKE_SKILLS))
         self.assertIn(" · MCP connector · ", readme_line([]))
 
     @with_fake_config
-    def test_the_readme_lists_each_skill_with_an_escaped_first_sentence_and_marks_manual_ones(self):
+    def test_the_readme_lists_each_skill_with_an_escaped_first_sentence_and_marks_manual_ones(self) -> None:
         readme = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
         self.assertIn("| `alpha` | Does a \\| b. |", readme)
         self.assertIn("| `beta` | Only by name. *(run it by name, e.g. `/beta`)* |", readme)
 
     @with_fake_config
-    def test_the_readme_install_lines_use_the_repository_marketplace_and_plugin_name(self):
+    def test_the_readme_install_lines_use_the_repository_marketplace_and_plugin_name(self) -> None:
         readme = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
         for line in ("- **claude.ai or desktop app:** download [website-dev-one.plugin](https://github.com/o/r/raw/main/dist/website-dev-one.plugin), then go to Customize > Plugins > Add > Upload plugin.",
                      "- **Claude Code (2.1.275 or later):** `/plugin install website-dev-one --marketplace o/r`",
@@ -867,7 +873,7 @@ class PluginMeta(unittest.TestCase):
             self.assertIn("\n" + line + "\n", readme)
 
     @with_fake_config
-    def test_the_manifest_and_notice_name_the_author_the_source_and_the_repository(self):
+    def test_the_manifest_and_notice_name_the_author_the_source_and_the_repository(self) -> None:
         files = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)
         manifest = json.loads(files["plugins/website-dev-one/.claude-plugin/plugin.json"])
         self.assertEqual((manifest["name"], manifest["author"], manifest["homepage"], manifest["repository"]),
@@ -875,20 +881,20 @@ class PluginMeta(unittest.TestCase):
         self.assertIn("written by **Ann** and come from ann/one + bob/two.", files["plugins/website-dev-one/NOTICE.md"])
 
     @with_fake_config
-    def test_a_plugin_without_skills_has_no_skill_table(self):
+    def test_a_plugin_without_skills_has_no_skill_table(self) -> None:
         readme = build.plugin_meta(FAKE_PLUGINS[1], [])["plugins/website-dev-two/README.md"]
         self.assertNotIn("## Skills in this plugin", readme)
         self.assertIn("## Try these prompts", readme)
 
     @with_fake_config
-    def test_upstream_repositories_become_links_and_other_text_is_kept(self):
+    def test_upstream_repositories_become_links_and_other_text_is_kept(self) -> None:
         one = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
         self.assertIn("[ann/one](https://github.com/ann/one) + [bob/two](https://github.com/bob/two)", one)
         two = build.plugin_meta(FAKE_PLUGINS[1], [])["plugins/website-dev-two/README.md"]
         self.assertIn("- **Original source:** no slash here", two)
 
     @with_fake_config
-    def test_a_slash_after_the_first_word_is_not_taken_for_a_repository(self):
+    def test_a_slash_after_the_first_word_is_not_taken_for_a_repository(self) -> None:
         # readme.py's credits table links a piece only when its FIRST word is owner/name; the plugin README must agree, or it
         # shows a link to github.com/Some for "Some Org (see a/b)" where the main README shows the text
         plugin = dict(FAKE_PLUGINS[0], upstream="Some Org (see a/b)")
@@ -899,15 +905,15 @@ class PluginMeta(unittest.TestCase):
         self.assertIn("- **Original source:** [ann/one](https://github.com/ann/one)\n", build.plugin_meta(mixed, FAKE_SKILLS)["plugins/website-dev-one/README.md"])
 
     @with_fake_config
-    def test_an_optional_note_is_shown_before_the_prompts(self):
+    def test_an_optional_note_is_shown_before_the_prompts(self) -> None:
         plain = build.plugin_meta(FAKE_PLUGINS[0], FAKE_SKILLS)["plugins/website-dev-one/README.md"]
         self.assertNotIn("Before you use it", plain)
         noted = build.plugin_meta(dict(FAKE_PLUGINS[0], note="Needs a key."), FAKE_SKILLS)["plugins/website-dev-one/README.md"]
         self.assertLess(noted.index("> **Before you use it:** Needs a key."), noted.index("## Try these prompts"))
 
     @with_fake_config
-    def test_two_plugins_get_an_extra_line_in_their_notice(self):
-        def notice(name):
+    def test_two_plugins_get_an_extra_line_in_their_notice(self) -> None:
+        def notice(name: str) -> str:
             return build.plugin_meta(dict(FAKE_PLUGINS[0], name=name), [])[f"plugins/{name}/NOTICE.md"]
         self.assertIn("Demo pages, demo videos", notice("website-dev-mengto-collection"))
         self.assertIn("`command.md` was turned into a skill", notice("website-dev-interface-guidelines"))
@@ -920,7 +926,7 @@ class GeneratedFiles(unittest.TestCase):
     CATALOG = [{"plugin": "website-dev-one", "skill": "alpha"}]
 
     @with_fake_config
-    def test_marketplace_lists_every_plugin_and_the_skill_total(self):
+    def test_marketplace_lists_every_plugin_and_the_skill_total(self) -> None:
         market = json.loads(build.marketplace_json(343))
         self.assertEqual(market["name"], "mk")
         self.assertIn("343 open-source skills", market["description"])
@@ -930,7 +936,7 @@ class GeneratedFiles(unittest.TestCase):
                                                 "version": "9.9.9", "category": "Motion"})
 
     @with_fake_config
-    def test_catalog_counts_the_skills_of_each_plugin(self):
+    def test_catalog_counts_the_skills_of_each_plugin(self) -> None:
         catalog = json.loads(build.catalog_json(self.PER_PLUGIN, self.CATALOG, 2))
         self.assertEqual((catalog["version"], catalog["repository"], catalog["total_skills"]), ("9.9.9", "https://github.com/o/r", 2))
         self.assertEqual([(p["name"], p["skills"]) for p in catalog["plugins"]], [("website-dev-one", 2), ("website-dev-two", 0)])
@@ -938,7 +944,7 @@ class GeneratedFiles(unittest.TestCase):
                                                  "upstream": "ann/one + bob/two", "skills": 2})
         self.assertEqual(catalog["skills"], self.CATALOG)
 
-    def test_the_json_files_keep_non_ascii_text_as_it_is_not_as_u_escapes(self):
+    def test_the_json_files_keep_non_ascii_text_as_it_is_not_as_u_escapes(self) -> None:
         # the files are read by people and diffed in git: "Zoë" must not be written as "Zo\u00eb". catalog.json was the only one tested
         plugin = dict(FAKE_PLUGINS[0], author="Zoë", title="Ünï", best_for="Café pages.")
         with mock.patch.multiple(build, CFG={"packager": "Pack Er", "plugins": [plugin]}, REPO="o/r", REPO_URL="https://github.com/o/r",
@@ -952,7 +958,7 @@ class GeneratedFiles(unittest.TestCase):
             self.assertNotIn("\\u", text)
 
     @with_fake_config
-    def test_skills_doc_skips_plugins_without_skills_and_marks_manual_ones(self):
+    def test_skills_doc_skips_plugins_without_skills_and_marks_manual_ones(self) -> None:
         doc = build.skills_doc(self.PER_PLUGIN, 2)
         self.assertTrue(doc.startswith("# Full skill catalog (2 skills)"))
         self.assertIn("## website-dev-one (2)", doc)
@@ -962,7 +968,7 @@ class GeneratedFiles(unittest.TestCase):
         self.assertIn("- **`alpha`**: Does a | b. More text.", doc)  # the full description, not escaped, not cut
 
     @with_fake_config
-    def test_the_intro_explains_run_by_name_and_a_plugin_without_skills_only_when_there_is_one(self):
+    def test_the_intro_explains_run_by_name_and_a_plugin_without_skills_only_when_there_is_one(self) -> None:
         intro = build.skills_doc(self.PER_PLUGIN, 2).split("\n## ")[0]
         self.assertIn('A skill marked "(run by name only)" is never started by Claude on its own, so call it by name.', intro)
         self.assertIn("A plugin without skills (a connector) has no section below.", intro)
@@ -972,7 +978,7 @@ class GeneratedFiles(unittest.TestCase):
         self.assertNotIn("without skills", intro)
 
     @with_fake_config
-    def test_generated_files_covers_every_plugin_and_the_three_shared_files(self):
+    def test_generated_files_covers_every_plugin_and_the_three_shared_files(self) -> None:
         files = build.generated_files(self.PER_PLUGIN, self.CATALOG, 2)
         self.assertEqual(len(files), 3 * len(FAKE_PLUGINS) + 3)
         for shared in (".claude-plugin/marketplace.json", "catalog.json", "docs/SKILLS.md"):
@@ -981,7 +987,7 @@ class GeneratedFiles(unittest.TestCase):
 
 
 class ZipDir(unittest.TestCase):
-    def test_paths_are_relative_and_junk_folders_and_files_are_left_out(self):
+    def test_paths_are_relative_and_junk_folders_and_files_are_left_out(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             src = os.path.join(tmp, "plugin")
             for rel in ("LICENSE", "skills/a/SKILL.md", ".git/config", "node_modules/m/index.js", "skills/a/__pycache__/x.pyc", ".DS_Store", "skills/a/.DS_Store"):
@@ -1001,7 +1007,7 @@ class RunBuildAsAProgram(unittest.TestCase):
               "plugins": [dict(FULL_PLUGIN, name="website-dev-one", title="One", author="Ann", license="MIT",
                                upstream="ann/one", best_for="Pages.", category="Motion", samples=["Try A."])]}
 
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = tmp.name
@@ -1017,22 +1023,22 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.put("plugins/website-dev-one/LICENSE", "MIT")
         self.put("plugins/website-dev-one/skills/alpha/SKILL.md", skill_md("alpha", "Does alpha. More."))
 
-    def put(self, rel, text):
+    def put(self, rel: str, text: str) -> None:
         write(os.path.join(self.root, *rel.split("/")), text)
 
-    def tree(self):
-        found = {}
+    def tree(self) -> dict[str, bytes]:
+        found: dict[str, bytes] = {}
         for folder, _, files in os.walk(self.root):
             for name in files:
                 with open(os.path.join(folder, name), "rb") as f:
                     found[os.path.relpath(os.path.join(folder, name), self.root)] = f.read()
         return found
 
-    def run_build(self, *args):
+    def run_build(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run([sys.executable, "-B", os.path.join("scripts", "build.py"), *args], cwd=self.root,
                               capture_output=True, text=True, encoding="utf-8")
 
-    def test_help_prints_the_usage_and_writes_nothing(self):
+    def test_help_prints_the_usage_and_writes_nothing(self) -> None:
         before = self.tree()
         result = self.run_build("--help")
         self.assertEqual(result.returncode, 0)
@@ -1040,14 +1046,14 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.assertIn("python3 scripts/build.py --check", result.stdout)
         self.assertEqual(self.tree(), before)
 
-    def test_an_unknown_argument_stops_instead_of_rebuilding(self):
+    def test_an_unknown_argument_stops_instead_of_rebuilding(self) -> None:
         before = self.tree()
         result = self.run_build("--chek")
         self.assertEqual(result.returncode, 1)
         self.assertIn("Unknown argument: --chek", result.stderr)
         self.assertEqual(self.tree(), before)
 
-    def test_check_reports_what_is_out_of_date_and_writes_nothing(self):
+    def test_check_reports_what_is_out_of_date_and_writes_nothing(self) -> None:
         before = self.tree()
         result = self.run_build("--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -1055,7 +1061,7 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.assertIn("Out of date: the next build rewrites plugins/website-dev-one/.claude-plugin/plugin.json", result.stdout)
         self.assertEqual(self.tree(), before)
 
-    def test_a_validation_problem_stops_the_build_before_it_writes_anything(self):
+    def test_a_validation_problem_stops_the_build_before_it_writes_anything(self) -> None:
         self.put("plugins/website-dev-one/skills/alpha/SKILL.md", skill_md("alpha", "has <b> tags"))
         before = self.tree()
         result = self.run_build()
@@ -1063,7 +1069,7 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.assertIn("website-dev-one/alpha: description cannot contain XML tags", result.stdout)
         self.assertEqual(self.tree(), before)
 
-    def test_a_plugin_without_a_key_the_build_reads_is_reported_before_anything_else(self):
+    def test_a_plugin_without_a_key_the_build_reads_is_reported_before_anything_else(self) -> None:
         config = json.loads(json.dumps(self.CONFIG))
         del config["plugins"][0]["category"]
         self.put("scripts/plugins.json", json.dumps(config))
@@ -1071,13 +1077,13 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("scripts/plugins.json: plugin website-dev-one has no category", result.stdout)
 
-    def test_an_install_script_list_that_does_not_match_plugins_json_fails_the_check(self):
+    def test_an_install_script_list_that_does_not_match_plugins_json_fails_the_check(self) -> None:
         self.put("scripts/install-claude-code.sh", 'ALL="one two"\n')
         result = self.run_build("--check")
         self.assertEqual(result.returncode, 1)
         self.assertIn("scripts/install-claude-code.sh: lists two, which scripts/plugins.json does not have", result.stdout)
 
-    def test_folders_the_build_skips_are_named_without_failing(self):
+    def test_folders_the_build_skips_are_named_without_failing(self) -> None:
         self.put("plugins/website-dev-new/README.md", "a plugin nobody listed")
         self.put("plugins/website-dev-one/skills/notes/notes.md", "no SKILL.md here")
         result = self.run_build("--check")
@@ -1086,7 +1092,7 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.assertIn("Not a skill: plugins/website-dev-one/skills/notes (no SKILL.md, so it is not validated or bundled "
                       "and Claude does not load it).", result.stdout)
 
-    def add_second_plugin(self, skill):
+    def add_second_plugin(self, skill: str) -> None:
         config = json.loads(json.dumps(self.CONFIG))
         config["plugins"].append(dict(config["plugins"][0], name="website-dev-two"))
         self.put("scripts/plugins.json", json.dumps(config))
@@ -1095,7 +1101,7 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.put("plugins/website-dev-two/LICENSE", "MIT")
         self.put(f"plugins/website-dev-two/skills/{skill}/SKILL.md", skill_md(skill))
 
-    def test_a_skill_name_used_by_two_plugins_and_a_missing_licence_are_reported_together(self):
+    def test_a_skill_name_used_by_two_plugins_and_a_missing_licence_are_reported_together(self) -> None:
         self.add_second_plugin("alpha")
         os.remove(os.path.join(self.root, "plugins", "website-dev-two", "LICENSE"))
         result = self.run_build("--check")
@@ -1103,26 +1109,26 @@ class RunBuildAsAProgram(unittest.TestCase):
         self.assertIn("plugins/website-dev-two: LICENSE file is missing", result.stdout)
         self.assertIn("skill names repeat across plugins (the bundle needs unique names): alpha", result.stdout)
 
-    def test_a_missing_file_the_bundle_copies_fails_the_check(self):
+    def test_a_missing_file_the_bundle_copies_fails_the_check(self) -> None:
         os.remove(os.path.join(self.root, "THIRD_PARTY_NOTICES.md"))
         result = self.run_build("--check")
         self.assertEqual(result.returncode, 1)
         self.assertIn("THIRD_PARTY_NOTICES.md: missing (the all-in-one bundle includes a copy of it)", result.stdout)
 
-    def test_check_names_six_out_of_date_files_and_counts_the_rest(self):
+    def test_check_names_six_out_of_date_files_and_counts_the_rest(self) -> None:
         self.add_second_plugin("beta")   # 3 files per plugin and 3 shared ones: 9 in all
         result = self.run_build("--check")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertRegex(result.stdout, r"Out of date: the next build rewrites (\S+, ){5}\S+ and 3 more\. Run ")
 
-    def test_check_with_exactly_six_out_of_date_files_names_them_all_and_counts_no_rest(self):
+    def test_check_with_exactly_six_out_of_date_files_names_them_all_and_counts_no_rest(self) -> None:
         result = self.run_build("--check")   # one plugin: its three files plus marketplace.json, catalog.json and docs/SKILLS.md
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertRegex(result.stdout, r"Out of date: the next build rewrites (\S+, ){5}\S+\. Run ")
         self.assertIn(". Run python3 scripts/build.py (it also rebuilds README.md and dist/).", result.stdout)
         self.assertNotIn(" more", result.stdout)
 
-    def test_a_full_build_writes_every_generated_file_and_the_two_archives(self):
+    def test_a_full_build_writes_every_generated_file_and_the_two_archives(self) -> None:
         result = self.run_build()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Built 2 .plugin files in dist/ (1 skills in website-dev-skills.plugin).", result.stdout)
