@@ -590,6 +590,29 @@ class InstallScriptErrors(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertRegex(errors[0], r"^scripts/install-claude-code\.ps1: is not UTF-8 text \(.+ at byte \d+\); save it as UTF-8$")
 
+    def test_a_non_utf_8_script_is_reported_whichever_script_it_is(self):
+        # The .sh is read first: when it was the unreadable one nothing had been matched yet, so skipping its list
+        # failed with UnboundLocalError. When the .ps1 is the unreadable one, the .sh's match is still in hand, so
+        # that case alone cannot tell whether the .ps1's list was skipped or the old match was reused.
+        bad = b'#!/bin/bash\n\xff\xfe\n'
+        good_sh = '#!/bin/bash\nALL="gsap 21st"\n'
+        good_ps1 = '$All = @("gsap","21st")\n'
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
+                mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
+            sh = os.path.join(tmp, "scripts", "install-claude-code.sh")
+            ps1 = os.path.join(tmp, "scripts", "install-claude-code.ps1")
+            write(ps1, good_ps1)
+            with open(sh, "wb") as f:
+                f.write(bad)
+            only_sh = build.install_script_errors()
+            with open(ps1, "wb") as f:
+                f.write(bad)
+            both = build.install_script_errors()
+        self.assertEqual(len(only_sh), 1)
+        self.assertRegex(only_sh[0], r"^scripts/install-claude-code\.sh: is not UTF-8 text \(.+ at byte \d+\); save it as UTF-8$")
+        self.assertEqual([e.split(":")[0] for e in both], ["scripts/install-claude-code.sh", "scripts/install-claude-code.ps1"])
+        self.assertTrue(all("is not UTF-8 text" in e for e in both))
+
     def test_the_real_install_scripts_match_plugins_json(self):
         self.assertEqual(build.install_script_errors(), [])
 
