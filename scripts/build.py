@@ -381,9 +381,11 @@ INSTALL_LISTS = {
 def install_script_errors() -> list[str]:
     """Problems with the plugin lists in the install scripts (INSTALL_LISTS), compared without the website-dev- prefix:
     a script that cannot be read or is not UTF-8 text, a list that cannot be found, a plugin from plugins.json that the script does not
-    install, and a name the script lists that plugins.json does not have."""
+    install, and a name the script lists that plugins.json does not have. A plugin whose name does not start with website-dev- is
+    refused too: both scripts put that prefix in front of every name they install, so they would ask for a plugin that does not exist."""
     want = [p["name"].removeprefix("website-dev-") for p in CFG["plugins"]]
-    errors = []
+    errors = [f"scripts/plugins.json: plugin {p['name']} does not start with website-dev-, which both install scripts put in front of every name"
+              for p in CFG["plugins"] if not p["name"].startswith("website-dev-")]
     for rel, pattern in INSTALL_LISTS.items():
         try:
             with open(os.path.join(ROOT, rel), encoding="utf-8") as f:

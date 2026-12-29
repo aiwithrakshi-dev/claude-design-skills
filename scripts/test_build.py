@@ -558,6 +558,16 @@ class InstallScriptErrors(unittest.TestCase):
     def test_matching_lists_pass(self):
         self.assertEqual(self.errors("gsap 21st", '"gsap","21st"'), [])
 
+    def test_a_plugin_without_the_website_dev_prefix_is_refused(self):
+        # both install scripts run `claude plugin install website-dev-<name>`: a plugin called "gsap" would be asked for as
+        # "website-dev-gsap", which does not exist, while the two lists still agree with plugins.json
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
+                mock.patch.object(build, "CFG", {"plugins": [{"name": "website-dev-gsap"}, {"name": "gsap2"}]}):
+            write(os.path.join(tmp, "scripts", "install-claude-code.sh"), '#!/bin/bash\nALL="gsap gsap2"\n')
+            write(os.path.join(tmp, "scripts", "install-claude-code.ps1"), '$All = @("gsap","gsap2")\n')
+            errors = build.install_script_errors()
+        self.assertEqual(errors, ["scripts/plugins.json: plugin gsap2 does not start with website-dev-, which both install scripts put in front of every name"])
+
     def test_the_order_does_not_matter(self):
         self.assertEqual(self.errors("21st gsap", '"21st","gsap"'), [])
 
