@@ -140,6 +140,20 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   component can be made private again with `21st edit`; catalog review has `withdraw`, `resubmit` and `remove-from-catalog`).
   The README test for Option 4 says what is missing from `README.md` when that section is renamed, and the `build.py` docstring
   (printed by `--help`) lists everything step 2 validates.
+- `build.py --check` fails when a plugin in `scripts/plugins.json` does not have a `website-dev-` name (both install scripts put
+  that prefix in front of every name, so they would ask for a plugin that does not exist), has a key the build does not read
+  (`notes` for `note` was dropped without a word), or has a text value that starts or ends with a space or line break
+  (`"license": " MIT"` was written as an empty licence in `plugin.json`). Each message names the plugin. None of the 15 plugins
+  has any of them, so nothing generated changes. A plugin's README now links an `upstream` piece only when its first word is
+  `owner/name`, the rule the credits table in `README.md` already used (it linked `Some` for "Some Org (see a/b)").
+- Tests added to `scripts/test_build.py`, `test_build_main.py` and `test_install.py`: a non-UTF-8 `.sh` (not only a `.ps1`), a
+  numeric skill `name`, a build folder left by an interrupted build, a seventh out-of-date file, non-ASCII text in
+  `plugin.json`, `marketplace.json` and the bundle's manifest, the installer's usage and progress lines, and a `HandWrittenDocs`
+  class: each page in `docs/plugins/` belongs to a plugin, the index names every plugin once, and every relative link and
+  `#anchor` in `CHANGELOG.md`, `docs/ADDING_A_PLUGIN.md` and the plugin pages resolves. All the test files now pass
+  `mypy --strict`, so `python3 -m mypy --strict scripts` reports nothing.
+- `docs/ADDING_A_PLUGIN.md` names the two places that type the owner and do not read `plugins.json` (the marketplace `owner` in
+  `build.py`, the credit lines in `readme.py`); the README layout says `test_build_main.py` needs PyYAML.
 
 ## 1.0.0 (2026-11-26)
 
