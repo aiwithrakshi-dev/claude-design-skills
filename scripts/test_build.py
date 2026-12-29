@@ -526,6 +526,58 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
         self.assertEqual([link for link in links if not os.path.exists(os.path.join(build.ROOT, link))], [])
 
 
+class HandWrittenDocs(unittest.TestCase):
+    """CHANGELOG.md, docs/ADDING_A_PLUGIN.md and the pages in docs/plugins/ are written by hand, so nothing generated keeps them
+    in step: a page that was renamed, a plugin that has none, or a link that points at a heading that is gone. ADDING_A_PLUGIN.md
+    step 6 asks a person to add the page and its index row. These tests read the committed files."""
+
+    DOCS = ("CHANGELOG.md", "docs/ADDING_A_PLUGIN.md")
+
+    def read(self, rel):
+        with open(os.path.join(build.ROOT, *rel.split("/")), encoding="utf-8") as f:
+            return f.read()
+
+    def pages(self):
+        folder = os.path.join(build.ROOT, "docs", "plugins")
+        return sorted(n for n in os.listdir(folder) if n.startswith("website-dev-") and n.endswith(".md"))
+
+    def test_every_plugin_page_belongs_to_a_plugin_of_plugins_json(self):
+        names = {p["name"] for p in build.CFG["plugins"]}
+        self.assertGreater(len(self.pages()), 3)
+        self.assertEqual([n for n in self.pages() if n[:-3] not in names], [])
+
+    def test_the_index_links_every_page_and_names_every_plugin(self):
+        index = self.read("docs/plugins/README.md")
+        table = re.findall(r"^\| \[`(website-dev-[a-z0-9-]+)`\]\(([^)]+)\) \|", index, re.M)
+        without_page = index.split("## Plugins without a page", 1)[1]
+        self.assertGreater(len(table), 3)
+        self.assertEqual([(n, link) for n, link in table if link != f"{n}.md"], [])     # each row links its own page
+        self.assertEqual(sorted(n + ".md" for n, _ in table), self.pages())            # every page is in the table, and no row lacks one
+        for p in build.CFG["plugins"]:
+            in_table = any(n == p["name"] for n, _ in table)
+            self.assertTrue(in_table or f"`{p['name']}`" in without_page, f"{p['name']} is in neither the table nor 'Plugins without a page'")
+            self.assertFalse(in_table and f"`{p['name']}`" in without_page, f"{p['name']} is listed as having a page and as having none")
+
+    def test_every_relative_link_and_anchor_in_the_hand_written_docs_resolves(self):
+        def anchors(rel):
+            text = re.sub(r"^```.*?^```", "", self.read(rel), flags=re.M | re.S)
+            return {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#{1,6} +(.+?) *#*$", text, re.M)}
+        pages = [f"docs/plugins/{n}" for n in self.pages()]
+        checked = 0
+        for rel in (*self.DOCS, "docs/plugins/README.md", *pages):
+            text = re.sub(r"`[^`\n]*`", "", re.sub(r"^```.*?^```", "", self.read(rel), flags=re.M | re.S))   # a link shown as code is not a link
+            for target in re.findall(r"\]\(([^)\s]+)\)", text):
+                if re.match(r"[a-z][a-z0-9+.-]*:", target):
+                    continue                                                           # https://, mailto:
+                path, _, fragment = target.partition("#")
+                dest = os.path.normpath(os.path.join(os.path.dirname(rel), path)) if path else rel
+                checked += 1
+                self.assertTrue(os.path.exists(os.path.join(build.ROOT, dest)), f"{rel}: {target} points at nothing")
+                if fragment and dest.endswith(".md"):
+                    self.assertIn(fragment, anchors(dest), f"{rel}: {target} points at a heading that is not in {dest}")
+        self.assertGreater(checked, 10, "these docs no longer have relative links this test can read: update it")
+
+
 class CommittedGeneratedFilesAreCurrent(unittest.TestCase):
     """The unit tests above build in temporary folders, so an edit to scripts/plugins.json, to a skill's description or to
     build.py's output format passed all of them while each plugin's plugin.json, README.md and NOTICE.md, marketplace.json,
