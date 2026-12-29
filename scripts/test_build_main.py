@@ -104,6 +104,15 @@ class Main(unittest.TestCase):
         self.assertIn(f"pack: {len(held)} skills ", manifest["description"])
         self.assertIn(f"All {len(held)} skills from {build.REPO_URL} in one plugin.", bundle_readme)
 
+    def test_the_bundle_manifest_keeps_non_ascii_text_as_it_is(self):
+        # the bundle's plugin.json is written by build.py itself (not by plugin_meta): "Zoë" must not become "Zo\u00eb"
+        with mock.patch.dict(build.CFG, {"packager": "Zoë"}):
+            self.run_main()
+        with zipfile.ZipFile(os.path.join(self.root, "dist", build.BUNDLE + ".plugin")) as z:
+            text = z.read(".claude-plugin/plugin.json").decode("utf-8")
+        self.assertIn('"author": {\n    "name": "Zoë"\n  }', text)
+        self.assertNotIn("\\u", text)
+
     def test_the_readme_is_written_after_the_bundle_is_zipped_from_the_config_and_the_skill_counts(self):
         # README.md's headline and download table print these numbers and the bundle's size; test_build.py regenerates the README
         # with its own call, so nothing else pins the call build.py makes
