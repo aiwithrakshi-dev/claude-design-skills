@@ -122,6 +122,23 @@ class InstallScript(unittest.TestCase):
             self.assertEqual((status, out, calls), (1, "", []), args)
             self.assertIn("is empty, so nothing was installed", err)
 
+    def test_an_empty_name_is_answered_with_the_usage_on_stderr(self):
+        # like an unknown name, so the person sees what to type; nothing goes to stdout
+        status, out, err, calls = self.run_script("gsap", "")
+        self.assertEqual((status, out, calls), (1, "", []))
+        self.assertTrue(err.startswith("A plugin name given is empty, so nothing was installed.\nUsage: bash scripts/install-claude-code.sh"), err)
+        self.assertIn("Plugins: " + " ".join(SHORT_NAMES), err)
+
+    def test_it_says_what_it_is_doing_before_each_step(self):
+        # the marketplace line comes first and each plugin gets its own line in the order given, ahead of that plugin's install
+        status, out, err, calls = self.run_script("ui-polish", "gsap")
+        self.assertEqual(status, 0, err)
+        self.assertEqual(out.splitlines(), [f"Adding the marketplace {CFG['repo']} ...",
+                                            "Installing website-dev-ui-polish ...",
+                                            "Installing website-dev-gsap ...",
+                                            "Done. Start a new Claude Code session (or run /reload-plugins) to use the skills."])
+        self.assertEqual(calls[0], "plugin marketplace add " + CFG["repo"])
+
     def test_a_marketplace_that_is_already_added_is_updated_instead(self):
         add = "plugin marketplace add " + CFG["repo"]
         status, out, err, calls = self.run_script("gsap", fail=(add,))
