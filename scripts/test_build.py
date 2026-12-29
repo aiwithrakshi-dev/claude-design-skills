@@ -101,6 +101,12 @@ class ValidateSkill(unittest.TestCase):
         name = "a" * 64
         self.assertEqual(self.problems(skill_md(name=name), folder=name), [])
 
+    def test_a_numeric_name_is_read_as_text_not_crashed_on(self):
+        # YAML turns `name: 123` into the integer 123; the checks need text, so validate_skill converts it
+        self.assertEqual(self.problems(skill_md(name="123"), folder="123"), [])
+        errors = self.problems(skill_md(name="123"), folder="456")
+        self.assertEqual(errors, ["plug/456: name '123' must match its folder name"])
+
     def test_description_limits(self):
         self.assertEqual(self.problems(skill_md(description="d" * 1024)), [])
         errors = self.problems(skill_md(description="d" * 1025))
