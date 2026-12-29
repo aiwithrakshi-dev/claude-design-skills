@@ -71,6 +71,11 @@ Next to `plugins`, the file has five keys. The build stops with a message naming
 only their plugin lists, so after changing `repo` or `marketplace` edit both scripts too (`scripts/test_install.py` fails when
 either script disagrees).
 
+Two more places name the owner and do not read `plugins.json`: the marketplace's `owner` (name and profile link, typed in
+`marketplace_json()` in `scripts/build.py`) and the credit lines at the top and bottom of `README.md` (typed in
+`write_readme()` in `scripts/readme.py`). A fork that changes `repo` and `packager` still has to edit both, or its marketplace
+and README keep crediting the original owner.
+
 ## A connector, and what NOTICE.md says
 
 A plugin without skills keeps its MCP server definition in a `.mcp.json` file at the plugin root, as `website-dev-shadcn-mcp`
