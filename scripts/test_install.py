@@ -28,7 +28,7 @@ SHORT_NAMES = [p["name"].replace("website-dev-", "", 1) for p in CFG["plugins"]]
 
 @unittest.skipUnless(BASH and os.name == "posix", "needs bash")
 class InstallScript(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = tmp.name
@@ -44,92 +44,93 @@ class InstallScript(unittest.TestCase):
             f.write(f'#!{BASH}\nprintf "%s\\n" "$*" >> "$STUB_LOG"\ncase "|$STUB_FAIL|" in *"|$*|"*) exit 1 ;; esac\n')
         os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR)
 
-    def run_script(self, *args, claude=True, fail=()):
+    def run_script(self, *args: str, claude: bool = True, fail: tuple[str, ...] = ()) -> tuple[int, str, str, list[str]]:
         """Run the script; return (exit status, stdout, stderr, the arguments of each `claude` call, in order)."""
         path = self.bin if claude else os.path.join(self.tmp, "empty")
         os.makedirs(path, exist_ok=True)
         env = {"PATH": path, "STUB_LOG": self.log, "STUB_FAIL": "|".join(fail)}
+        assert BASH   # the class is skipped without bash
         result = subprocess.run([BASH, SCRIPT, *args], cwd=self.work, env=env, capture_output=True, text=True, encoding="utf-8")
-        calls = []
+        calls: list[str] = []
         if os.path.exists(self.log):
             with open(self.log, encoding="utf-8") as f:
                 calls = f.read().splitlines()
         return result.returncode, result.stdout, result.stderr, calls
 
-    def installs(self, calls):
+    def installs(self, calls: list[str]) -> list[str]:
         """The plugin@marketplace names of the `claude plugin install` lines."""
         return [c.split()[-1] for c in calls if c.startswith("plugin install ")]
 
-    def test_help_lists_the_plugin_names_and_needs_neither_claude_code_nor_a_marketplace(self):
+    def test_help_lists_the_plugin_names_and_needs_neither_claude_code_nor_a_marketplace(self) -> None:
         for flag in ("--help", "-h"):
             status, out, err, calls = self.run_script(flag, claude=False)
             self.assertEqual((status, err, calls), (0, "", []), flag)
             self.assertTrue(out.startswith("Usage: bash scripts/install-claude-code.sh"), out)
             self.assertIn("Plugins: " + " ".join(SHORT_NAMES), out)
 
-    def test_help_wins_over_the_other_names(self):
+    def test_help_wins_over_the_other_names(self) -> None:
         status, out, err, calls = self.run_script("gsap", "--help", "no-such-plugin")
         self.assertEqual((status, err, calls), (0, "", []))
         self.assertIn("Usage:", out)
 
-    def test_without_claude_code_it_says_so_and_stops(self):
+    def test_without_claude_code_it_says_so_and_stops(self) -> None:
         status, out, err, calls = self.run_script(claude=False)
         self.assertEqual(status, 1)
         self.assertIn("Claude Code is not installed", err)
         self.assertEqual(out, "")
 
-    def test_no_names_installs_every_plugin_of_plugins_json_from_its_marketplace(self):
+    def test_no_names_installs_every_plugin_of_plugins_json_from_its_marketplace(self) -> None:
         status, out, err, calls = self.run_script()
         self.assertEqual(status, 0, err)
         self.assertEqual(calls[0], "plugin marketplace add " + CFG["repo"])
         self.assertEqual(sorted(self.installs(calls)), sorted(f"{p['name']}@{CFG['marketplace']}" for p in CFG["plugins"]))
         self.assertIn("Done.", out)
 
-    def test_short_and_full_names_install_the_same_plugin_in_the_order_given(self):
+    def test_short_and_full_names_install_the_same_plugin_in_the_order_given(self) -> None:
         status, out, err, calls = self.run_script("ui-polish", "website-dev-gsap")
         self.assertEqual(status, 0, err)
         self.assertEqual(self.installs(calls), [f"website-dev-ui-polish@{CFG['marketplace']}", f"website-dev-gsap@{CFG['marketplace']}"])
 
-    def test_a_plugin_named_twice_is_installed_once(self):
+    def test_a_plugin_named_twice_is_installed_once(self) -> None:
         status, out, err, calls = self.run_script("gsap", "website-dev-gsap", "gsap")
         self.assertEqual(status, 0, err)
         self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}"])
 
-    def test_an_unknown_name_is_shown_as_typed_and_nothing_is_installed(self):
+    def test_an_unknown_name_is_shown_as_typed_and_nothing_is_installed(self) -> None:
         status, out, err, calls = self.run_script("gsap", "website-dev-nope")
         self.assertEqual(status, 1)
         self.assertIn("Unknown plugin: website-dev-nope\n", err)
         self.assertIn("Usage:", err)
         self.assertEqual(calls, [])   # even the valid first name waits until every name is checked
 
-    def test_a_star_is_a_name_not_a_pattern_for_the_files_in_the_current_folder(self):
+    def test_a_star_is_a_name_not_a_pattern_for_the_files_in_the_current_folder(self) -> None:
         status, out, err, calls = self.run_script("*")
         self.assertEqual(status, 1)
         self.assertIn("Unknown plugin: *\n", err)
         self.assertNotIn("some-file", err)
         self.assertEqual(calls, [])
 
-    def test_empty_names_do_not_fall_back_to_installing_everything(self):
+    def test_empty_names_do_not_fall_back_to_installing_everything(self) -> None:
         for args in (("",), ("", ""), ("  ",)):
             status, out, err, calls = self.run_script(*args)
             self.assertEqual((status, out, calls), (1, "", []), args)
             self.assertIn("is empty, so nothing was installed", err)
 
-    def test_an_empty_name_among_good_ones_stops_before_anything_is_installed(self):
+    def test_an_empty_name_among_good_ones_stops_before_anything_is_installed(self) -> None:
         # `install-claude-code.sh gsap "$PLUGIN"` with PLUGIN unset used to install gsap alone and say nothing about the other name
         for args in (("gsap", ""), ("", "gsap"), ("gsap", "  ", "ui-polish")):
             status, out, err, calls = self.run_script(*args)
             self.assertEqual((status, out, calls), (1, "", []), args)
             self.assertIn("is empty, so nothing was installed", err)
 
-    def test_an_empty_name_is_answered_with_the_usage_on_stderr(self):
+    def test_an_empty_name_is_answered_with_the_usage_on_stderr(self) -> None:
         # like an unknown name, so the person sees what to type; nothing goes to stdout
         status, out, err, calls = self.run_script("gsap", "")
         self.assertEqual((status, out, calls), (1, "", []))
         self.assertTrue(err.startswith("A plugin name given is empty, so nothing was installed.\nUsage: bash scripts/install-claude-code.sh"), err)
         self.assertIn("Plugins: " + " ".join(SHORT_NAMES), err)
 
-    def test_it_says_what_it_is_doing_before_each_step(self):
+    def test_it_says_what_it_is_doing_before_each_step(self) -> None:
         # the marketplace line comes first and each plugin gets its own line in the order given, ahead of that plugin's install
         status, out, err, calls = self.run_script("ui-polish", "gsap")
         self.assertEqual(status, 0, err)
@@ -139,14 +140,14 @@ class InstallScript(unittest.TestCase):
                                             "Done. Start a new Claude Code session (or run /reload-plugins) to use the skills."])
         self.assertEqual(calls[0], "plugin marketplace add " + CFG["repo"])
 
-    def test_a_marketplace_that_is_already_added_is_updated_instead(self):
+    def test_a_marketplace_that_is_already_added_is_updated_instead(self) -> None:
         add = "plugin marketplace add " + CFG["repo"]
         status, out, err, calls = self.run_script("gsap", fail=(add,))
         self.assertEqual(status, 0, err)
         self.assertEqual(calls[:2], [add, "plugin marketplace update " + CFG["marketplace"]])
         self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}"])
 
-    def test_a_marketplace_that_cannot_be_added_or_updated_stops_before_any_install(self):
+    def test_a_marketplace_that_cannot_be_added_or_updated_stops_before_any_install(self) -> None:
         status, out, err, calls = self.run_script(
             "gsap", fail=("plugin marketplace add " + CFG["repo"], "plugin marketplace update " + CFG["marketplace"]))
         self.assertEqual(status, 1)
@@ -154,7 +155,7 @@ class InstallScript(unittest.TestCase):
         self.assertEqual(self.installs(calls), [])
         self.assertNotIn("Done.", out)
 
-    def test_a_failed_install_names_the_plugin_and_stops_there(self):
+    def test_a_failed_install_names_the_plugin_and_stops_there(self) -> None:
         bad = f"plugin install website-dev-ui-polish@{CFG['marketplace']}"
         status, out, err, calls = self.run_script("gsap", "ui-polish", "design-taste", fail=(bad,))
         self.assertEqual(status, 1)
@@ -167,21 +168,22 @@ class PowerShellScript(unittest.TestCase):
     """install-claude-code.ps1 is read as text: the repository and marketplace names typed at its top must be the ones in plugins.json
     (the .sh is covered by the tests above), and it must install from that marketplace in the form the .sh and the README use."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         with open(os.path.join(HERE, "install-claude-code.ps1"), encoding="utf-8") as f:
             self.text = f.read()
 
-    def value(self, variable):
+    def value(self, variable: str) -> str:
         """The text of `$variable = "..."` in the script."""
         m = re.search(r'^\$' + variable + r' = "([^"]*)"', self.text, re.M)
         self.assertIsNotNone(m, f"no ${variable} = \"...\" line in install-claude-code.ps1")
+        assert m
         return m.group(1)
 
-    def test_the_repository_and_marketplace_are_the_ones_in_plugins_json(self):
+    def test_the_repository_and_marketplace_are_the_ones_in_plugins_json(self) -> None:
         self.assertEqual(self.value("Repo"), CFG["repo"])
         self.assertEqual(self.value("Market"), CFG["marketplace"])
 
-    def test_it_adds_the_marketplace_and_installs_website_dev_plugins_from_it(self):
+    def test_it_adds_the_marketplace_and_installs_website_dev_plugins_from_it(self) -> None:
         self.assertIn("claude plugin marketplace add $Repo", self.text)
         self.assertIn("claude plugin marketplace update $Market", self.text)
         self.assertIn('claude plugin install "website-dev-$p@$Market"', self.text)
