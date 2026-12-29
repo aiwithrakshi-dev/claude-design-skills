@@ -353,6 +353,16 @@ class ConfigErrors(unittest.TestCase):
             with self.subTest(note=note):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", note=note)]), [])
 
+    def test_a_key_the_build_does_not_read_is_refused_and_named(self):
+        # "notes" for "note" passed --check, and the plugin README and the Requirements list lost the warning without a word
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", notes="Needs a key.")]),
+                         ["scripts/plugins.json: plugin one has notes, which the build does not read (a typo? the keys are "
+                          + ", ".join(build.PLUGIN_KEYS) + " and the optional note)"])
+        errors = self.errors([dict(FULL_PLUGIN, name="one", colour="red", Note="x")])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("plugin one has colour, Note, which", errors[0])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", note="Needs a key.")]), [])   # "note" is the one optional key
+
     def test_the_real_plugins_json_is_clean(self):
         self.assertEqual(build.config_errors(), [])
 

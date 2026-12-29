@@ -335,7 +335,8 @@ def config_errors() -> list[str]:
     was a string or null, or a name that was a number, ended in a traceback that did not name plugins.json. A | or a line break in
     author, license, upstream or best_for (TABLE_KEYS) is refused too: it split a row of the README's tables into extra cells.
     A blank text value (`"author": ""`) and a `note` that is not text (a list, a number: the READMEs printed ['a', 'b'] or 5) are
-    refused as well; the build wrote an empty "Original author:" and `"author": {"name": ""}` into every file that quotes them."""
+    refused as well; the build wrote an empty "Original author:" and `"author": {"name": ""}` into every file that quotes them.
+    A key the build does not read (the typo "notes" for "note") is refused: the build dropped it and --check passed."""
     plugins = CFG["plugins"]
     if not isinstance(plugins, list):
         return ["scripts/plugins.json: plugins must be a list of plugin entries"]
@@ -350,6 +351,10 @@ def config_errors() -> list[str]:
         missing = [k for k in PLUGIN_KEYS if k not in p]
         if missing:
             errors.append(f"scripts/plugins.json: plugin {label} has no {', '.join(missing)}")
+        unknown = [str(k) for k in p if k not in PLUGIN_KEYS and k != "note"]
+        if unknown:   # e.g. "notes" for "note": the build would drop it without a word
+            errors.append(f"scripts/plugins.json: plugin {label} has {', '.join(unknown)}, which the build does not read "
+                          f"(a typo? the keys are {', '.join(PLUGIN_KEYS)} and the optional note)")
         text_keys = [k for k in PLUGIN_KEYS if k != "samples"]
         not_text = [k for k in text_keys + ["note"] if k in p and not isinstance(p[k], str)]
         if not_text:
