@@ -160,6 +160,18 @@ class Main(unittest.TestCase):
         self.assertIn("Out of date", out)
         self.assertEqual(self.listing(), before)
 
+    def test_check_names_at_most_six_stale_files_so_a_seventh_is_counted_not_dropped(self):
+        # six are named; with seven the message must say "and 1 more", not list six and say nothing of the seventh
+        names = [f"f{i}.md" for i in range(7)]
+        with mock.patch.object(build, "CHECK_ONLY", True), mock.patch.object(build, "out_of_date", return_value=names):
+            code, out = self.run_main()
+        self.assertIsNone(code, out)
+        self.assertIn("rewrites f0.md, f1.md, f2.md, f3.md, f4.md, f5.md and 1 more. Run ", out)
+        self.assertNotIn("f6.md", out)
+        with mock.patch.object(build, "CHECK_ONLY", True), mock.patch.object(build, "out_of_date", return_value=names[:6]):
+            code, out = self.run_main()
+        self.assertIn("rewrites f0.md, f1.md, f2.md, f3.md, f4.md, f5.md. Run ", out)   # exactly six: all named, no tail
+
     def test_a_skill_that_fails_validation_stops_the_build_before_it_writes(self):
         write(os.path.join(self.root, "plugins", "website-dev-alpha", "skills", "two", "SKILL.md"),
               "---\nname: other\ndescription: Does two.\n---\n")
