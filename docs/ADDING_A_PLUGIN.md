@@ -25,7 +25,8 @@ Everything the build writes (each plugin's `.claude-plugin/plugin.json`, `README
 6. If the plugin runs scripts, declares hooks, calls an outside service, spends money or can publish anything, add a page
    for it in [`docs/plugins/`](plugins/README.md) and a row in that folder's index. These pages are written by hand: the
    build does not make or check them. Look for `hooks:` and `allowed-tools:` in each `SKILL.md`'s frontmatter as well as
-   for script files.
+   for script files. A plugin that needs no page still has to be named in the "Plugins without a page" section of that
+   index: `python3 -B -m unittest discover -s scripts` fails when a plugin is in neither the table nor that section.
 
 If a plugin's `title` quotes a skill count, as `Meng To Collection (223 skills)` does, that number is typed by hand: a test
 fails when it no longer matches the plugin's folder.
