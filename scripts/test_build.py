@@ -411,7 +411,7 @@ class ConfigErrors(unittest.TestCase):
             rows = {m.group(1): m.group(2) for m in re.finditer(r"^\| (website-dev-[a-z0-9-]+) \| [^|]+ \| ([^|]+) \| [^|]+ \|$", f.read(), re.M)}
         checked = 0
         for p in build.CFG["plugins"]:
-            linked = {m.lower() for m in re.findall(r"https://github\.com/([\w.-]+/[\w.-]+)", rows[p["name"]])}
+            linked = {m.lower() for m in re.findall(r"https://github\.com/([\w.-]+/[\w.-]+)", rows.get(p["name"], ""))}   # a missing row is the sibling test's failure
             if not linked:
                 continue
             credited = {piece.strip().split(" ")[0].lower() for piece in p["upstream"].split("+")}
