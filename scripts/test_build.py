@@ -228,10 +228,10 @@ class ReadSkill(unittest.TestCase):
 
 
 class YamlProblem(unittest.TestCase):
-    def error(self, text: str) -> yaml.YAMLError:
+    def error(self, text: str) -> yaml.MarkedYAMLError:
         try:
             yaml.safe_load(text)
-        except yaml.YAMLError as err:
+        except yaml.MarkedYAMLError as err:   # the errors that know their line and column, and carry `.problem`
             return err
         self.fail("the text parsed")
 
