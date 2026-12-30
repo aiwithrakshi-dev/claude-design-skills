@@ -151,7 +151,8 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   `plugin.json`, `marketplace.json` and the bundle's manifest, the installer's usage and progress lines, and a `HandWrittenDocs`
   class: each page in `docs/plugins/` belongs to a plugin, the index names every plugin once, and every relative link and
   `#anchor` in `CHANGELOG.md`, `docs/ADDING_A_PLUGIN.md` and the plugin pages resolves. All the test files now pass
-  `mypy --strict`, so `python3 -m mypy --strict scripts` reports nothing.
+  `mypy --strict`, so `python3 -m mypy --strict scripts` reports nothing once `types-PyYAML` is installed or with
+  `--ignore-missing-imports`; with neither, mypy stops at `import yaml`.
 - `docs/ADDING_A_PLUGIN.md` names the two places that type the owner and do not read `plugins.json` (the marketplace `owner` in
   `build.py`, the credit lines in `readme.py`); the README layout says `test_build_main.py` needs PyYAML.
 
