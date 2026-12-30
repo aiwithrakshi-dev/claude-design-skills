@@ -36,8 +36,9 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   the `repo`, `marketplace`, `bundle`, `version` and `packager` settings in `plugins.json` change.
 - `docs/SKILLS.md` says at the top what "(run by name only)" means (Claude never starts that skill on its own) and that a
   plugin without skills, the shadcn connector, has no section there.
-- The README skill tables no longer cut a description at "vs.", "e.g." or "i.e." (`ux-settings` and `ux-tooltips` ended
-  mid-clause).
+- The main README's skill tables no longer cut a description at "vs.", "e.g." or "i.e." (`ux-settings` and `ux-tooltips` ended
+  mid-clause). The skill tables in each plugin's own README, which `build.py` writes, still do (the same two
+  rows in `website-dev-ux-product`): fixing that changes the plugin READMEs and `dist/`, so it waits for a release.
 - `install-claude-code.sh` accepts full plugin names (`website-dev-gsap`) as well as short ones (`gsap`), and checks
   every name before it installs anything.
 - `install-claude-code.sh` says which step failed (the marketplace, or the plugin it was installing) and exits 1,
