@@ -4,8 +4,9 @@ Run from the repository root:
 
     python3 -m unittest discover -s scripts -p "test_*.py"
 
-Every test builds a small made-up configuration in a temporary folder (with empty files standing in for dist/*.plugin);
-nothing in the repository is written or rebuilt, and nothing needs PyYAML or the real plugins.
+Every test except `RunOnItsOwn` builds a small made-up configuration in a temporary folder (with empty files standing in
+for dist/*.plugin). `RunOnItsOwn` runs the real scripts/readme.py and only reads the repository's README.md, to check it is
+left byte-identical. Nothing in the repository is written or rebuilt, and nothing needs PyYAML or the real plugins.
 """
 import os
 import re
