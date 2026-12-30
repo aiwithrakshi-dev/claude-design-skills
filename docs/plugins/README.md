@@ -30,6 +30,13 @@ A second one, `improve-animations`, stays inside the project but writes files th
 `plans/` already holds something else), and by its own rules it changes no source code. Only `improve-animations execute <plan>`
 edits source: it hands the plan to a subagent that works in an isolated worktree, then reviews the diff.
 
+Two more `website-dev-emil-motion` skills add files to the project while they work. `prototype` (it only runs when you call
+it by name) builds a picker page for its variants: a `/prototypes/<slug>` route in a project with a dev server, or one
+standalone HTML file otherwise. It deletes the page once you pick a winner, unless you ask to keep it. `break-ui`, which Claude
+may start on its own when you ask to stress-test a component, puts a worst-case data fixture next to the demo data and adds a
+dev-only switch between them (a `?data=worst` URL parameter, or a prototype route). It keeps the fixture afterwards unless you
+say otherwise.
+
 Many skills in `website-dev-ux-product` (59 files) point to `docs/orchestration-policy.md`, sometimes with a section number
 such as §9, for which audit lenses to run and how skills hand over to each other. That file is not in the plugin or in this
 repository, so Claude has nothing to open there: only the instructions in the skill itself apply.
