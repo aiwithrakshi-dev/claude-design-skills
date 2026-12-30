@@ -90,3 +90,12 @@ and report the blocker when it cannot attach. `codex-gpt-image-2-5-flare` uses C
 Meng To's own X profile (x.com/MengTo) in that browser to refresh its tweet corpus and edits files in its own `references/` folder.
 `landing-page-to-tutorial` carries `scripts/watch-codex.py`, which reads today's session files under `~/.codex/sessions`
 (read-only) and writes `codex-runs.json` next to the script.
+
+## Links to files that are not in the plugin
+
+The plugin leaves out the original repository's `demo/` folders, demo videos and preview images (its `NOTICE.md` lists demo pages, videos and previews as removed to
+keep the download small), but the skill text still links to them. 45 of the 223 skills link `demo/index.html` and 14 link `demo/PROMPT.md`; `3d-harbour-water`,
+`animate-procedural-birds` and `control-camera-lenses` also link scripts under `demo/assets/`; `build-3d-character-selector`,
+`build-lens-raindrops` and `build-point-cloud-scan` link `assets/demo.mp4`; `build-ultra-realistic-game-interiors` links
+`assets/four-room-look.jpg`; and `generate-reference-inspired-brand-worlds` links five example images. None of those folders
+exists in the plugin, so each of those links opens nothing. The files are in the original repository (`MengTo/Skills`).
