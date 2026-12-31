@@ -692,7 +692,6 @@ class InstallScriptErrors(unittest.TestCase):
         # failed with UnboundLocalError. When the .ps1 is the unreadable one, the .sh's match is still in hand, so
         # that case alone cannot tell whether the .ps1's list was skipped or the old match was reused.
         bad = b'#!/bin/bash\n\xff\xfe\n'
-        good_sh = '#!/bin/bash\nALL="gsap 21st"\n'
         good_ps1 = '$All = @("gsap","21st")\n'
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build, "ROOT", tmp), \
                 mock.patch.object(build, "CFG", {"plugins": self.PLUGINS}):
