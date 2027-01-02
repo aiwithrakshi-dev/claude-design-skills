@@ -156,6 +156,13 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   `--ignore-missing-imports`; with neither, mypy stops at `import yaml`.
 - `docs/ADDING_A_PLUGIN.md` names the two places that type the owner and do not read `plugins.json` (the marketplace `owner` in
   `build.py`, the credit lines in `readme.py`); the README layout says `test_build_main.py` needs PyYAML.
+- Three more additions to the hand-written docs. The [`docs/plugins/`](docs/plugins/README.md) index says that two more
+  `website-dev-emil-motion` skills add files to your project: `prototype` (a `/prototypes/<slug>` route or one standalone HTML
+  file, deleted once you pick a winner unless you ask to keep it) and `break-ui` (a worst-case data fixture it keeps, and a
+  dev-only `?data=worst` switch). The `website-dev-mengto-collection` page has a section on links to files the plugin does not
+  ship: the `demo/` folders, demo videos and preview images were left out of the download, yet 45 of its 223 skills link
+  `demo/index.html` and 14 link `demo/PROMPT.md`. `docs/ADDING_A_PLUGIN.md` says that a plugin that needs no page must be named
+  in the index's "Plugins without a page" section, or `python3 -B -m unittest discover -s scripts` fails.
 
 ## 1.0.0 (2026-11-26)
 
