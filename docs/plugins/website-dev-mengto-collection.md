@@ -73,6 +73,10 @@ consent is on you.
 - Two scripts do the same: `html-reel`'s `preview-reel.mjs` links the caption font from Google Fonts in the headless Chromium
   that renders its preview, and `html-explainer-video`'s `read-look.mjs` writes a Google Fonts `@import` into the look CSS it
   generates.
+- `html-reel`'s `preview-reel.mjs` also downloads every entry of the plan's `sfx` list that is given by `id` (`click`,
+  `pop-soft`, ...) as an mp3 from `https://fil.design/video-kit/3/sfx/<id>.mp3` into its temporary folder, which it deletes at
+  the end unless you pass `--keep`. An entry given as a `file` is not downloaded, and a failed download stops the script with an
+  error that names the effect and the HTTP status.
 
 ## Written for one person's setup
 
