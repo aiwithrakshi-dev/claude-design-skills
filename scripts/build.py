@@ -349,7 +349,8 @@ def config_errors() -> list[str]:
     value with a space or line break at either end: `"license": " MIT"` was written as an empty licence in plugin.json. `"samples": []`
     and a blank prompt in the list are refused too: they left the plugin's "Try these prompts" empty or with an empty bullet.
     A name that is not kebab-case (a space, a capital letter, "_", a doubled or trailing "-") is refused: `claude plugin validate`
-    errors on a space and warns that the others break the claude.ai marketplace sync."""
+    errors on a space and warns that the others break the claude.ai marketplace sync. A best_for that does not end in . ! or ? is
+    refused: plugin.json's description puts "Packaged by ..." straight after it."""
     plugins = CFG["plugins"]
     if not isinstance(plugins, list):
         return ["scripts/plugins.json: plugins must be a list of plugin entries"]
@@ -382,6 +383,10 @@ def config_errors() -> list[str]:
             # `claude plugin validate` refuses a space in a plugin name and warns that a capital letter, "_" or a doubled or trailing "-" breaks
             # the claude.ai marketplace sync; the install scripts word-split their list, so a space also splits the name in two
             errors.append(f"scripts/plugins.json: plugin {name}: name must be kebab-case (lowercase letters, digits and single hyphens), like website-dev-gsap")
+        best = p.get("best_for")
+        if isinstance(best, str) and best.strip() == best and best and best[-1] not in ".!?":
+            # plugin_meta() writes "<best_for> Packaged by ..." into plugin.json's description: without the stop the two run together
+            errors.append(f"scripts/plugins.json: plugin {label}: best_for must end with a full stop (. ! or ?), because plugin.json's description continues with \"Packaged by\" straight after it")
         broken = [k for k in TABLE_KEYS if isinstance(p.get(k), str) and ("|" in p[k] or "\n" in p[k])]
         if broken:
             errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(broken)} must not hold a | or a line break (it goes into a Markdown table row)")

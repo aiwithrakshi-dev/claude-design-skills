@@ -37,7 +37,7 @@ def skill_md(name: str = "my-skill", description: str = "Does a thing.") -> str:
     return f"---\nname: {name}\ndescription: {description}\n---\nBody.\n"
 
 
-FULL_PLUGIN = {**{k: "x" for k in build.PLUGIN_KEYS}, "samples": ["x"]}
+FULL_PLUGIN = {**{k: "x" for k in build.PLUGIN_KEYS}, "best_for": "x.", "samples": ["x"]}   # best_for must end with a full stop
 
 
 class TextHelpers(unittest.TestCase):
@@ -321,7 +321,7 @@ class ConfigErrors(unittest.TestCase):
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one"), dict(FULL_PLUGIN, name="two")]), [])
 
     def test_missing_keys_are_named(self) -> None:
-        entry = {k: "x" for k in build.PLUGIN_KEYS if k not in ("category", "samples")}
+        entry = {k: "x" for k in build.PLUGIN_KEYS if k not in ("category", "samples")}; entry["best_for"] = "x."
         self.assertEqual(self.errors([entry]), ["scripts/plugins.json: plugin x has no category, samples"])
 
     def test_an_entry_without_a_name_is_named_by_its_position(self) -> None:
@@ -348,11 +348,11 @@ class ConfigErrors(unittest.TestCase):
 
     def test_a_pipe_or_line_break_in_a_table_cell_is_refused_and_named_per_key(self) -> None:
         for key in build.TABLE_KEYS:
-            for bad in ("A | B", "line one\nline two"):
+            for bad in ("A | B.", "line one\nline two."):   # the stop keeps best_for's own rule out of the way
                 with self.subTest(key=key, value=bad):
                     self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", **{key: bad})]),
                                      [f"scripts/plugins.json: plugin one: {key} must not hold a | or a line break (it goes into a Markdown table row)"])
-        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", author="A | B", best_for="x\ny")]),
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", author="A | B", best_for="x\ny.")]),
                          ["scripts/plugins.json: plugin one: author, best_for must not hold a | or a line break (it goes into a Markdown table row)"])
 
     def test_the_keys_that_are_not_table_cells_may_hold_a_pipe(self) -> None:
@@ -421,6 +421,18 @@ class ConfigErrors(unittest.TestCase):
         for good in ("one", "website-dev-gsap", "a1-b2-c3", "3d"):
             with self.subTest(name=good):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name=good)]), [])
+
+    def test_a_best_for_that_does_not_end_with_a_full_stop_is_refused(self) -> None:
+        # plugin_meta() writes f"{best_for} Packaged by ..." into plugin.json, so "Landing pages that do not look templated" ran into it
+        for bad in ("Landing pages", "Landing pages,", "Landing pages:", "Landing pages)"):
+            with self.subTest(best_for=bad):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", best_for=bad)]),
+                                 ["scripts/plugins.json: plugin one: best_for must end with a full stop (. ! or ?), because plugin.json's description "
+                                  'continues with "Packaged by" straight after it'])
+        for good in ("Landing pages.", "Is it good?", "Ship it!"):
+            with self.subTest(best_for=good):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", best_for=good)]), [])
+        self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", best_for="")]), ["scripts/plugins.json: plugin one: best_for must not be blank"])   # a blank one is the blank rule's, not this one's
 
     def test_a_key_the_build_does_not_read_is_refused_and_named(self) -> None:
         # "notes" for "note" passed --check, and the plugin README and the Requirements list lost the warning without a word

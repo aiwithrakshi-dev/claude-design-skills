@@ -16,8 +16,8 @@ Everything the build writes (each plugin's `.claude-plugin/plugin.json`, `README
    too. `author`, `license`, `upstream` and `best_for` go into table cells in the README, so
    they may not hold a `|` or a line break. `note` is optional, and must be text when given: it is shown in the plugin's README
    and in the main README's Requirements list. The first word of `license` is the licence written to `plugin.json`. `upstream` is
-   `owner/repo`, or several joined with ` + `; each becomes a GitHub link. `best_for` must end with a full stop: `plugin.json`'s
-   description puts "Packaged by ..." straight after it, and `--check` does not test for the stop (all 15 entries have one).
+   `owner/repo`, or several joined with ` + `; each becomes a GitHub link. `best_for` must end with a full stop (or `!` or `?`):
+   `plugin.json`'s description puts "Packaged by ..." straight after it, and `--check` refuses a `best_for` without one.
 3. Add the short name (the plugin name without `website-dev-`) to `ALL` in `scripts/install-claude-code.sh` and to `$All` in
    `scripts/install-claude-code.ps1`. `--check` fails when either list differs from `plugins.json`.
 4. Add a row to the table in `THIRD_PARTY_NOTICES.md`: the plugin name, its original author, the source link and the
