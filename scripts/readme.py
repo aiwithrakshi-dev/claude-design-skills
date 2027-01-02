@@ -121,7 +121,7 @@ def write_readme(root: str, cfg: dict[str, Any], per_plugin: dict[str, list[dict
     a("")
     a("Every skill is a normal folder with a `SKILL.md`. Copy any folder from `plugins/<plugin>/skills/` into `~/.claude/skills/` (Claude Code) or zip it and upload it in **Customize > Skills**.")
     a("")
-    a("A few skills point to a neighbouring skill folder, so copy that folder too: in `website-dev-emil-motion`, `choreograph`, `pick-ui-library`, `animation-performance` and `review-animations` (`improve-animations` checks a diff against the `STANDARDS.md` there); in `website-dev-mengto-collection`, `3d-ultra-realistic-water` (for `3d-harbour-water`) and `no-ai-design-slop` (for `audit-ai-design-slop`). A plugin or the bundle installs them all together.")
+    a("A few skills point to a neighbouring skill folder, so copy that folder too: in `website-dev-emil-motion`, `choreograph`, `pick-ui-library`, `animation-performance` and `review-animations` (`improve-animations` checks a diff against the `STANDARDS.md` there); in `website-dev-mengto-collection`, `3d-ultra-realistic-water` (for `3d-harbour-water`) and `no-ai-design-slop` (for `audit-ai-design-slop`), `html-explainer-video` (for `making-of-film`) and `long-video-to-short` (for `room-short-9x16`). A plugin or the bundle installs them all together.")
     a("")
     a("### Requirements")
     a("")

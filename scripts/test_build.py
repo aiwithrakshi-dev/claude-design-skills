@@ -547,6 +547,28 @@ class ReadmeLayoutAndLinks(unittest.TestCase):
         option_4 = section.group(0)
         self.assertEqual([name for name in sorted(pointed_at) if f"`{name}`" not in option_4], [])
 
+    def test_option_4_names_the_sibling_skills_whose_scripts_making_of_film_and_room_short_run(self) -> None:
+        # these two say "html-explainer-video/scripts/words.py" and "builds on long-video-to-short (build_voice.py, export.py, ...)" in plain
+        # words, not with ../ links, so the test above cannot see them; a hand-copied folder without the sibling cannot run those scripts
+        skills = os.path.join(build.ROOT, "plugins", "website-dev-mengto-collection", "skills")
+
+        def read(*parts: str) -> str:
+            with open(os.path.join(skills, *parts), encoding="utf-8") as f:
+                return f.read()
+
+        self.assertIn("html-explainer-video/scripts/words.py", read("making-of-film", "SKILL.md"))
+        self.assertTrue(os.path.isfile(os.path.join(skills, "html-explainer-video", "scripts", "words.py")))
+        self.assertFalse(os.path.exists(os.path.join(skills, "making-of-film", "scripts", "words.py")))
+        room_short = read("room-short-9x16", "SKILL.md")
+        for script in ("build_voice.py", "export.py", "sync_check.py"):
+            self.assertIn(script, room_short)
+            self.assertTrue(os.path.isfile(os.path.join(skills, "long-video-to-short", "scripts", script)), script)
+            self.assertFalse(os.path.exists(os.path.join(skills, "room-short-9x16", "scripts", script)), script)
+        section = re.search(r"^### Option 4.*?^### ", self.readme, re.M | re.S)
+        assert section
+        self.assertIn("`html-explainer-video` (for `making-of-film`)", section.group(0))
+        self.assertIn("`long-video-to-short` (for `room-short-9x16`)", section.group(0))
+
     def test_every_relative_link_points_at_a_file_or_folder(self) -> None:
         links = [link.split("#")[0] for link in re.findall(r"\]\(([^)\s]+)\)", self.readme) if not link.startswith(("http", "#"))]
         self.assertGreater(len(links), 5)
