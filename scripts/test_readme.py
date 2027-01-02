@@ -266,7 +266,7 @@ class RunOnItsOwn(unittest.TestCase):
         with open(readme, "rb") as f: self.assertEqual(f.read(), before)
 
     def test_importing_it_still_prints_and_exits_nothing(self) -> None:
-        r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import readme; print('ok')" % os.path.dirname(os.path.abspath(__file__))],
+        r = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, %r); import readme; print('ok')" % os.path.dirname(os.path.abspath(__file__))],   # -B: the import would write scripts/__pycache__/readme.*.pyc into the repository
                            capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "ok\n", ""))
 
