@@ -232,7 +232,7 @@ def write_readme(root: str, cfg: dict[str, Any], per_plugin: dict[str, list[dict
     a("")
     a("**All-in-one or separate plugins?** The bundle is the quickest way to try everything. Separate plugins are better for daily use: fewer skills means Claude picks the right one more reliably, and you can turn groups on and off.")
     a("")
-    a(f"**Do {total} skills slow Claude down?** Claude only reads a skill's short description until a task needs it, then loads the full instructions. Still, if you see the wrong skill being picked, install fewer plugins.")
+    a(f"**Do {total} skills slow Claude down?** Claude only reads a skill's short description until a task needs it, then loads the full instructions. Those descriptions are in every session, though, so the cost grows with the number of plugins installed (in Claude Code, `claude plugin details website-dev-gsap@{market}` prints an estimate for one plugin). If you see the wrong skill being picked, install fewer plugins.")
     a("")
     a("**Can I use these at work or in client projects?** Yes, under each skill's license (almost all are MIT; the 21st.dev skills are Apache-2.0 and ISC). Keep the license files when you share them.")
     a("")

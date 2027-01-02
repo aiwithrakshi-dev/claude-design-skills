@@ -33,6 +33,8 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   cover `README.md` or `dist/`; the README's `--check` line says so too.
 - The README's Option 3 says that the one-line `/plugin install` is typed into the Claude Code prompt, not into the shell
   (it sat in a `bash` block beside shell commands).
+- The README's FAQ on whether the skills slow Claude down says that every installed skill's description is in every session, so
+  the cost grows with the plugins installed, and points to `claude plugin details <plugin>@<marketplace>` for an estimate.
 - The README's FAQ says how to update an installed plugin in Claude Code (`claude plugin marketplace update` refreshes the
   list, `claude plugin update <plugin>@<marketplace>` updates the plugin) and has a new entry on turning a plugin off or
   removing it (`claude plugin disable`, `claude plugin uninstall`).
