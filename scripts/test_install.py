@@ -147,6 +147,15 @@ class InstallScript(unittest.TestCase):
         self.assertEqual(calls[:2], [add, "plugin marketplace update " + CFG["marketplace"]])
         self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}"])
 
+    def test_a_marketplace_that_is_added_is_refreshed_too(self) -> None:
+        # `claude plugin marketplace add` exits 0 without fetching when the marketplace is already added, so the script cannot rely on
+        # add failing to reach the update: without it a plugin added to the marketplace since the first install was "not found".
+        add = "plugin marketplace add " + CFG["repo"]
+        status, out, err, calls = self.run_script("gsap")
+        self.assertEqual(status, 0, err)
+        self.assertEqual(calls[:2], [add, "plugin marketplace update " + CFG["marketplace"]])
+        self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}"])
+
     def test_a_marketplace_that_cannot_be_added_or_updated_stops_before_any_install(self) -> None:
         status, out, err, calls = self.run_script(
             "gsap", fail=("plugin marketplace add " + CFG["repo"], "plugin marketplace update " + CFG["marketplace"]))

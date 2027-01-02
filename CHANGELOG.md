@@ -13,6 +13,10 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
 - `install-claude-code.sh` stops with the usage when it is given an empty plugin name, such as an unset variable in quotes.
   It used to install every plugin. An empty name among good ones (`gsap "$PLUGIN"`) stops it too; it used to drop that name
   and install the rest without a word.
+- `install-claude-code.sh` updates the marketplace on every run. It ran `claude plugin marketplace update` only when
+  `marketplace add` failed, but Claude Code 2.1.358 exits 0 from `add` when the marketplace is already added ("already on
+  disk") without fetching anything, so the update never ran. `install-claude-code.ps1` has the same add-then-fall-back
+  shape and is unchanged: it could not be run here.
 - `build.py --check` fails when a plugin's `samples` is not a list of text. A single string passed, and the build wrote one
   README bullet for each letter.
 - `build.py --check` names the problem when `plugins` in `plugins.json` is not a list, when an entry is not an object

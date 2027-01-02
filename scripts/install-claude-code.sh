@@ -49,7 +49,12 @@ for given in ${*:-$ALL}; do
 done
 
 echo "Adding the marketplace $REPO ..."
-claude plugin marketplace add "$REPO" || claude plugin marketplace update "$MARKET" || {
+# `marketplace add` exits 0 without fetching anything when the marketplace is already added (Claude Code 2.1.358 says "already on
+# disk"), so the update is a step of its own: after `add || update` it never ran and a marketplace added on an earlier day was never
+# refreshed. A failed add is not the end by itself (the update below says whether the marketplace is there), and the update also
+# refreshes a marketplace that was just added, which costs one more fetch.
+claude plugin marketplace add "$REPO" || true
+claude plugin marketplace update "$MARKET" || {
   echo "Could not add or update the marketplace $REPO, so nothing was installed." >&2
   exit 1
 }
