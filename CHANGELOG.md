@@ -185,6 +185,13 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   end with a full stop, because `plugin.json`'s description puts "Packaged by ..." straight after it.
 - The README's Option 4 also names `html-explainer-video` (for `making-of-film`, which runs its `words.py`) and
   `long-video-to-short` (for `room-short-9x16`, which builds on its scripts) among the folders to copy together.
+- `build.py --check` fails when a plugin's `name` is not kebab-case (lowercase letters, digits and single hyphens, like
+  `website-dev-gsap`), and when its `best_for` does not end in `.`, `!` or `?`. `claude plugin validate` only warns about a
+  capital, an underscore or a stray hyphen in a name, and a `best_for` without one put "Packaged by ..." straight after an
+  unfinished sentence in `plugin.json`'s description. All 15 plugins pass. `docs/ADDING_A_PLUGIN.md` says so.
+- `docs/plugins/website-dev-mengto-collection.md` says that `html-reel`'s `preview-reel.mjs` downloads each sound effect given by
+  `id` from `fil.design` into a temporary folder; the page named that host but not this download.
+- A test fails when the skill count a `docs/plugins/` page opens with ("8 skills", "223 skills") is not the plugin's.
 
 ## 1.0.0 (2026-11-26)
 
