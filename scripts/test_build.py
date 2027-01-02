@@ -160,6 +160,15 @@ class ValidateSkill(unittest.TestCase):
                 self.assertEqual(len(errors), 1)
                 self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md frontmatter is not valid YAML: a date that does not exist \(.+\)$")
 
+    def test_a_control_character_is_reported_on_one_line_with_its_line_and_column(self) -> None:
+        # PyYAML's ReaderError has no problem_mark, so --check printed its two-line text with a character offset into the frontmatter
+        errors = self.problems("---\nname: my-skill\ndescription: bad\x07char\n---\nBody.\n")
+        self.assertEqual(errors, ["plug/my-skill: SKILL.md frontmatter is not valid YAML: special characters are not allowed, "
+                                  "character #x0007 (line 3, column 17)"])
+        # the first frontmatter line is line 2 of the file
+        self.assertEqual(self.problems("---\n\x01name: my-skill\n---\nBody.\n"),
+                         ["plug/my-skill: SKILL.md frontmatter is not valid YAML: special characters are not allowed, character #x0001 (line 2, column 1)"])
+
     def test_the_yaml_error_position_is_a_line_of_the_skill_md_file(self) -> None:
         # The frontmatter starts on line 2 of SKILL.md, and the stray tab is the first character of line 3.
         errors = self.problems("---\nname: my-skill\n\tdescription: x\n---\nBody.\n")
@@ -238,6 +247,10 @@ class ReadSkill(unittest.TestCase):
     def test_a_date_that_does_not_exist_raises_a_yaml_error_too(self) -> None:
         with self.assertRaises(yaml.YAMLError):
             self.read("---\nupdated: 2025-02-30\n---\n")
+
+    def test_a_control_character_raises_a_yaml_error_naming_its_line_and_column(self) -> None:
+        with self.assertRaisesRegex(yaml.YAMLError, r"^special characters are not allowed, character #x0001 \(line 3, column 1\)$"):
+            self.read("---\nname: x\n\x01a: b\n---\n")
 
     def test_a_date_that_exists_is_read_as_a_date(self) -> None:
         self.assertEqual(self.read("---\nupdated: 2025-02-28\n---\n")[0], {"updated": datetime.date(2025, 2, 28)})
