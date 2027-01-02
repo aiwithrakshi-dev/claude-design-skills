@@ -100,6 +100,14 @@ class WriteReadme(unittest.TestCase):
         self.assertIn("| [`p-one`](plugins/p-one) | 2 | Ann | Pages. |", text)
         self.assertIn("raw/main/dist/p-one.plugin", text)
 
+    def test_the_bundle_name_comes_from_the_configuration_in_the_text_and_the_links(self) -> None:
+        # the test bundle is called all-in-one, so a name typed into readme.py ("website-dev-skills") cannot pass for the configured one
+        text = self.build()
+        self.assertIn("You can install everything at once with **`all-in-one`** (2 skills in one plugin)", text)
+        self.assertIn("1. Download **[all-in-one.plugin](https://github.com/someone/some-repo/raw/main/dist/all-in-one.plugin)**", text)
+        self.assertIn("If you installed the all-in-one bundle, use `/all-in-one:gsap-scrolltrigger`.", text)   # the bundle's own slash command
+        self.assertNotIn("/website-dev-skills:", text)
+
     def test_the_bundle_size_is_in_whole_megabytes(self) -> None:
         with open(os.path.join(self.root, "dist", "all-in-one.plugin"), "r+b") as f:
             f.truncate(3_400_000)   # a sparse file: 3.4 MB

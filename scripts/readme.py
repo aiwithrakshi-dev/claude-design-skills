@@ -141,7 +141,7 @@ def write_readme(root: str, cfg: dict[str, Any], per_plugin: dict[str, list[dict
     a("To pick a skill yourself:")
     a("")
     a("- **claude.ai and desktop:** type `/` in the message box, type the plugin or skill name, and select it.")
-    a("- **Claude Code:** type `/plugin-name:skill-name`, for example `/website-dev-gsap:gsap-scrolltrigger`. If you installed the all-in-one bundle, use `/website-dev-skills:gsap-scrolltrigger`.")
+    a(f"- **Claude Code:** type `/plugin-name:skill-name`, for example `/website-dev-gsap:gsap-scrolltrigger`. If you installed the all-in-one bundle, use `/{bundle}:gsap-scrolltrigger`.")
     a("")
     a("A few skills only run when you call them by name, so Claude never starts them on its own. They are marked *run by name* in the [full skill list](#full-skill-list). Examples: `/review-animations`, `/prototype`, `/learn-taste`.")
     a("")
