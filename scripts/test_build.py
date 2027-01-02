@@ -655,6 +655,18 @@ class HandWrittenDocs(unittest.TestCase):
             self.assertTrue(in_table or f"`{p['name']}`" in without_page, f"{p['name']} is in neither the table nor 'Plugins without a page'")
             self.assertFalse(in_table and f"`{p['name']}`" in without_page, f"{p['name']} is listed as having a page and as having none")
 
+    def test_a_skill_count_that_opens_a_plugin_page_matches_the_plugin_folder(self) -> None:
+        # "8 skills from 21st.dev ..." is typed by hand at the start of a page, so it goes stale when a skill is added or removed.
+        # (A page for a one-skill plugin opens with the skill's name instead, and has no count to check.)
+        checked = 0
+        for name in self.pages():
+            m = re.search(r"^(\d+) skills\b", self.read(f"docs/plugins/{name}"), re.M)
+            if m:
+                checked += 1
+                real = len(build.skills_of(os.path.join(build.ROOT, "plugins", name[:-3])))
+                self.assertEqual(int(m.group(1)), real, f"docs/plugins/{name} says {m.group(1)} skills, the plugin folder has {real}")
+        self.assertGreater(checked, 2, "these pages no longer open with a skill count this test can read: update it")
+
     def test_every_relative_link_and_anchor_in_the_hand_written_docs_resolves(self) -> None:
         def anchors(rel: str) -> set[str]:
             text = re.sub(r"^```.*?^```", "", self.read(rel), flags=re.M | re.S)
