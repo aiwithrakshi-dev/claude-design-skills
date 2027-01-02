@@ -3,7 +3,11 @@ list check, the text helpers, the generated plugin files, marketplace and catalo
 
     python3 -m unittest discover -s scripts -p "test_*.py"
 
-Every test works in a temporary folder or on values it passes in; nothing in the repository is written or rebuilt.
+Most tests work in a temporary folder or on values they pass in. Six classes read the repository itself, to check the
+hand-written and generated files against the skills: `ConfigErrors` (THIRD_PARTY_NOTICES.md and the plugin folders),
+`SkillNamesTypedIntoTheDocs`, `ReadmeLayoutAndLinks` and `HandWrittenDocs` (README.md, CHANGELOG.md, docs/ and the skills),
+and `CommittedGeneratedFilesAreCurrent` and `CommittedReadmeIsCurrent` (which run `--check` on it and write README.md again in
+a temporary folder). None of them writes to the repository or rebuilds it.
 """
 import datetime
 import errno
