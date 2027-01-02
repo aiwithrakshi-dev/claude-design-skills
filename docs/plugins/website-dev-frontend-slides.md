@@ -16,7 +16,9 @@ scripts, in `plugins/website-dev-frontend-slides/skills/frontend-slides/scripts/
   next to it.
 - To take a deck down, delete its project at [vercel.com/dashboard](https://vercel.com/dashboard). For a single HTML file the
   script names the deployed folder after the file, in lower case with every character other than letters, digits, `.`, `_` and
-  `-` turned into a hyphen (`My Deck.html` gives `my-deck`), and its closing message says which project to delete.
+  `-` turned into a hyphen, a run of hyphens made one, hyphens at either end dropped and the name cut at 100 characters
+  (`My Deck.html` gives `my-deck`, `(draft) Q4 Review.html` gives `draft-q4-review`), and its closing message says which
+  project to delete.
 
 ## Before you export a PDF
 
