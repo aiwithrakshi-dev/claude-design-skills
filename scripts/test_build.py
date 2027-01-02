@@ -5,6 +5,7 @@ list check, the text helpers, the generated plugin files, marketplace and catalo
 
 Every test works in a temporary folder or on values it passes in; nothing in the repository is written or rebuilt.
 """
+import datetime
 import errno
 import fnmatch
 import glob
@@ -151,6 +152,14 @@ class ValidateSkill(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md frontmatter is not valid YAML: .*\(line \d+, column \d+\)$")
 
+    def test_a_date_that_does_not_exist_is_reported_not_raised(self) -> None:
+        # PyYAML reads 2025-02-30 as a date and stops with a plain ValueError, which --check used to show as a traceback
+        for value in ("2025-02-30", "2025-13-01", "0000-00-00"):
+            with self.subTest(updated=value):
+                errors = self.problems(f"---\nname: my-skill\nupdated: {value}\ndescription: Fine.\n---\nBody.\n")
+                self.assertEqual(len(errors), 1)
+                self.assertRegex(errors[0], r"^plug/my-skill: SKILL\.md frontmatter is not valid YAML: a date that does not exist \(.+\)$")
+
     def test_the_yaml_error_position_is_a_line_of_the_skill_md_file(self) -> None:
         # The frontmatter starts on line 2 of SKILL.md, and the stray tab is the first character of line 3.
         errors = self.problems("---\nname: my-skill\n\tdescription: x\n---\nBody.\n")
@@ -226,6 +235,13 @@ class ReadSkill(unittest.TestCase):
         with self.assertRaises(yaml.YAMLError):
             self.read("---\nname: [oops\n---\n")
 
+    def test_a_date_that_does_not_exist_raises_a_yaml_error_too(self) -> None:
+        with self.assertRaises(yaml.YAMLError):
+            self.read("---\nupdated: 2025-02-30\n---\n")
+
+    def test_a_date_that_exists_is_read_as_a_date(self) -> None:
+        self.assertEqual(self.read("---\nupdated: 2025-02-28\n---\n")[0], {"updated": datetime.date(2025, 2, 28)})
+
 
 class YamlProblem(unittest.TestCase):
     def error(self, text: str) -> yaml.MarkedYAMLError:
@@ -269,6 +285,11 @@ class SkillsOf(unittest.TestCase):
     def test_a_plugin_without_a_skills_folder_has_none(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(build.skills_of(tmp), [])
+
+    def test_a_date_that_does_not_exist_gives_an_empty_description_not_a_traceback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            write(os.path.join(tmp, "skills", "bad", "SKILL.md"), "---\nname: bad\nupdated: 2025-02-30\ndescription: x\n---\n")
+            self.assertEqual([(s["name"], s["description"]) for s in build.skills_of(tmp)], [("bad", "")])
 
     def test_broken_frontmatter_gives_an_empty_description(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

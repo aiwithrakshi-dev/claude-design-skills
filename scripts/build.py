@@ -82,13 +82,18 @@ def read_skill(path: str) -> tuple[Any, str]:
     """Split a SKILL.md into (frontmatter, body). The frontmatter is None when the file has no `---` block (`---` directly
     over `---`, with no line between, is not seen as a block), {} when the block parses to nothing (blank lines, only a
     comment, null, [] or 0), and whatever the YAML parsed to otherwise (validate_skill checks it is a dict). Broken YAML
-    raises yaml.YAMLError; the callers report it."""
+    raises yaml.YAMLError, as does a date that does not exist (2025-02-30: PyYAML's ValueError is turned into one); the callers
+    report it."""
     with open(path, encoding="utf-8") as f:
         text = f.read()
     m = FM_RE.match(text)
     if not m:
         return None, text
-    return yaml.safe_load(m.group(1)) or {}, text[m.end():]
+    try:
+        fm = yaml.safe_load(m.group(1))
+    except ValueError as err:   # a date that does not exist (2025-02-30) is a plain ValueError from PyYAML's timestamp reader, not a YAMLError
+        raise yaml.YAMLError(f"a date that does not exist ({err})") from err
+    return fm or {}, text[m.end():]
 
 
 def yaml_problem(err: Exception) -> str:
