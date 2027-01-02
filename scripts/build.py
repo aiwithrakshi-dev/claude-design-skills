@@ -174,8 +174,9 @@ def skills_of(plugin_dir: str) -> list[Skill]:
 
 def first_sentence(text: str, limit: int = 170) -> str:
     """The first sentence of `text` (up to the first . ! or ? that is followed by a space or the end), cut at a word
-    boundary and ended with "…" when it is longer than `limit`. For a plugin README's skill table; readme.py has the same
-    helper with a limit of 150 for the main README."""
+    boundary and ended with "…" when it is longer than `limit`. For a plugin README's skill table. readme.py's `_first` (limit
+    150, for the main README) differs: it does not end a sentence at "vs.", "e.g." or "i.e.", and this one does, so a description
+    with one of those is cut there (today the `ux-settings` and `ux-tooltips` rows in plugins/website-dev-ux-product/README.md)."""
     m = re.match(r"(.+?[.!?])(\s|$)", text)
     s = m.group(1) if m else text
     return s if len(s) <= limit else s[: limit - 1].rsplit(" ", 1)[0] + "…"
