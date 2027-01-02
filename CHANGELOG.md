@@ -163,6 +163,15 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   ship: the `demo/` folders, demo videos and preview images were left out of the download, yet 45 of its 223 skills link
   `demo/index.html` and 14 link `demo/PROMPT.md`. `docs/ADDING_A_PLUGIN.md` says that a plugin that needs no page must be named
   in the index's "Plugins without a page" section, or `python3 -B -m unittest discover -s scripts` fails.
+- `build.py --check` reports a frontmatter date that does not exist (`updated: 2025-02-30`) as a validation problem that names the
+  plugin and skill; it used to stop with a traceback. A control character pasted into a SKILL.md (a stray `\x07`) is reported on
+  one line with its line and column; it used to print two lines with a character offset into the frontmatter.
+- `install-claude-code.sh` says "Nothing was installed" when the first plugin fails; it said "Plugins before it are installed"
+  even then. The `website-dev-frontend-slides` page gives the whole project-name rule of its `deploy.sh` (runs of hyphens
+  collapse, hyphens at the ends go, the name is cut at 100 characters), and `docs/ADDING_A_PLUGIN.md` says that `best_for` must
+  end with a full stop, because `plugin.json`'s description puts "Packaged by ..." straight after it.
+- The README's Option 4 also names `html-explainer-video` (for `making-of-film`, which runs its `words.py`) and
+  `long-video-to-short` (for `room-short-9x16`, which builds on its scripts) among the folders to copy together.
 
 ## 1.0.0 (2026-11-26)
 
