@@ -4,9 +4,10 @@ Run from the repository root:
 
     python3 -m unittest discover -s scripts -p "test_*.py"
 
-Every test except `RunOnItsOwn` builds a small made-up configuration in a temporary folder (with empty files standing in
-for dist/*.plugin). `RunOnItsOwn` runs the real scripts/readme.py and only reads the repository's README.md, to check it is
-left byte-identical. Nothing in the repository is written or rebuilt, and nothing needs PyYAML or the real plugins.
+Every test except `CopiedSkills` and `RunOnItsOwn` builds a small made-up configuration in a temporary folder (with empty files
+standing in for dist/*.plugin). `RunOnItsOwn` runs the real scripts/readme.py and only reads the repository's README.md, to check it is
+left byte-identical; `CopiedSkills` reads that README.md and the markdown files under plugins/ (no YAML). Nothing in the repository is
+written or rebuilt, and nothing needs PyYAML.
 """
 import os
 import re
@@ -185,6 +186,64 @@ class WriteReadme(unittest.TestCase):
     def test_the_single_plugin_files_are_only_linked_not_read(self) -> None:
         os.remove(os.path.join(self.root, "dist", "p-one.plugin"))
         self.assertIn("raw/main/dist/p-one.plugin", self.build())
+
+
+def sibling_folders(root: str) -> dict[tuple[str, str], set[str]]:
+    """The skill folders that another skill of the same plugin points to with a `../` path, as {(plugin, folder): {skills that point to it}}.
+
+    Every .md file under plugins/<plugin>/skills/<skill>/ is searched for `../name` (a link or a path in backticks), the path is resolved from
+    the file's own folder, and it counts only when it lands in another folder of plugins/<plugin>/skills/ that holds a SKILL.md. A `../` that
+    stays inside the skill (`../SKILL.md`, `../assets/x.png`) does not count."""
+    found: dict[tuple[str, str], set[str]] = {}
+    plugins = os.path.join(root, "plugins")
+    for plugin in sorted(os.listdir(plugins)):
+        skills_dir = os.path.join(plugins, plugin, "skills")
+        if not os.path.isdir(skills_dir): continue
+        names = {n for n in os.listdir(skills_dir) if os.path.isfile(os.path.join(skills_dir, n, "SKILL.md"))}
+        for skill in sorted(names):
+            for dirpath, _, filenames in os.walk(os.path.join(skills_dir, skill)):
+                for filename in sorted(filenames):
+                    if not filename.endswith(".md"): continue
+                    with open(os.path.join(dirpath, filename), encoding="utf-8") as f: text = f.read()
+                    for m in re.finditer(r"(?:\.\./)+[\w.\-]+", text):
+                        first = os.path.relpath(os.path.normpath(os.path.join(dirpath, m.group(0))), skills_dir).split(os.sep)[0]
+                        if first in names and first != skill: found.setdefault((plugin, first), set()).add(skill)
+    return found
+
+
+class CopiedSkills(unittest.TestCase):
+    """README.md Option 4 tells people to copy single skill folders by hand, and names the folders that a copied skill points to. A skill that
+    points to a neighbouring folder (`../choreograph/SKILL.md`) is broken in a lone copy, so each such folder must be named there.
+    This reads the repository's own README.md and plugins/ and writes nothing."""
+
+    def tree(self, files: dict[str, str]) -> str:
+        """A temporary plugins/ tree holding the given files (relative path -> text); the folder is removed at the end of the test."""
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        for rel, text in files.items():
+            path = os.path.join(tmp.name, *rel.split("/")); os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f: f.write(text)
+        return tmp.name
+
+    def test_a_dot_dot_path_into_another_skill_folder_of_the_plugin_is_found_and_one_inside_the_skill_is_not(self) -> None:
+        root = self.tree({
+            "plugins/p/skills/a/SKILL.md": "See `../b/SKILL.md`. Back to [top](../SKILL.md) and `../assets/x.png`.",
+            "plugins/p/skills/a/references/deep.md": "Read [b](../../b/NOTES.md) and ../../c/SKILL.md and ../../notaskill/x.md.",
+            "plugins/p/skills/b/SKILL.md": "Nothing here.",
+            "plugins/p/skills/b/NOTES.md": "Not read as a skill, but a folder of b: `../b/SKILL.md` is b itself.",
+            "plugins/p/skills/c/SKILL.md": "Also `../a/SKILL.md`.",
+            "plugins/q/skills/d/SKILL.md": "`../a/SKILL.md` is another plugin's folder name, and q has no skill a.",
+        })
+        self.assertEqual(sibling_folders(root), {("p", "b"): {"a"}, ("p", "c"): {"a"}, ("p", "a"): {"c"}})
+
+    def test_option_4_names_every_folder_a_skill_points_to_in_its_own_plugin(self) -> None:
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        with open(os.path.join(root, "README.md"), encoding="utf-8") as f: readme = f.read()
+        option_4 = readme.split("### Option 4", 1)[1].split("### Requirements", 1)[0]
+        found = sibling_folders(root)
+        self.assertTrue(found, "no skill points to a neighbouring folder now, so Option 4's 'a few skills point to a neighbouring skill folder' paragraph is stale")
+        for (plugin, folder), users in sorted(found.items()):
+            with self.subTest(plugin=plugin, folder=folder):
+                self.assertIn(f"`{folder}`", option_4, f"{plugin}: {', '.join(sorted(users))} point to the folder {folder}/, so Option 4 (scripts/readme.py) must say to copy it too")
 
 
 class RunOnItsOwn(unittest.TestCase):

@@ -29,6 +29,9 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
 - Two new tests in `scripts/test_build.py`: one fails while `README.md` is not what `scripts/readme.py` writes now (`--check`
   does not compare the README, which needs `dist/` for the bundle's size), the other when a repository linked in
   `THIRD_PARTY_NOTICES.md` is not the upstream `scripts/plugins.json` credits.
+- A new test in `scripts/test_readme.py` fails when a skill points (`../choreograph/SKILL.md`) to another skill folder of its
+  plugin that README Option 4 does not tell people to copy too. It finds six such folders today, four in
+  `website-dev-emil-motion` and two in `website-dev-mengto-collection`, and the README names all of them.
 - `docs/ADDING_A_PLUGIN.md` has a step for the hand-typed `THIRD_PARTY_NOTICES.md` row, and says that "Out of date" does not
   cover `README.md` or `dist/`; the README's `--check` line says so too.
 - The README's Option 3 says that the one-line `/plugin install` is typed into the Claude Code prompt, not into the shell
