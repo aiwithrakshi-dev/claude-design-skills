@@ -160,8 +160,17 @@ class InstallScript(unittest.TestCase):
         status, out, err, calls = self.run_script("gsap", "ui-polish", "design-taste", fail=(bad,))
         self.assertEqual(status, 1)
         self.assertIn("Could not install website-dev-ui-polish", err)
+        self.assertIn("Plugins before it are installed;", err)
         self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}", f"website-dev-ui-polish@{CFG['marketplace']}"])
         self.assertNotIn("Done.", out)
+
+    def test_a_failed_first_install_does_not_say_that_plugins_before_it_are_installed(self) -> None:
+        bad = f"plugin install website-dev-gsap@{CFG['marketplace']}"
+        status, out, err, calls = self.run_script("gsap", "ui-polish", fail=(bad,))
+        self.assertEqual(status, 1)
+        self.assertIn("Could not install website-dev-gsap (the message above says why). Nothing was installed;", err)
+        self.assertNotIn("before it", err)
+        self.assertEqual(self.installs(calls), [f"website-dev-gsap@{CFG['marketplace']}"])
 
 
 class PowerShellScript(unittest.TestCase):

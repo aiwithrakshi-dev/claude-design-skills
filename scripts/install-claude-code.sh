@@ -54,11 +54,15 @@ claude plugin marketplace add "$REPO" || claude plugin marketplace update "$MARK
   exit 1
 }
 
+done_count=0
 for p in $PICK; do
   echo "Installing website-dev-$p ..."
   claude plugin install "website-dev-$p@$MARKET" || {
-    echo "Could not install website-dev-$p (the message above says why). Plugins before it are installed; fix this and run the script again." >&2
+    # "before it" is only true when something came before it
+    if [ "$done_count" -gt 0 ]; then state="Plugins before it are installed"; else state="Nothing was installed"; fi
+    echo "Could not install website-dev-$p (the message above says why). $state; fix this and run the script again." >&2
     exit 1
   }
+  done_count=$((done_count + 1))
 done
 echo "Done. Start a new Claude Code session (or run /reload-plugins) to use the skills."
