@@ -338,6 +338,14 @@ class ConfigErrors(unittest.TestCase):
                 self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", samples=samples)]),
                                  ["scripts/plugins.json: plugin one: samples must be a list of prompts"])
 
+    def test_an_empty_samples_list_or_a_blank_prompt_is_refused(self) -> None:
+        # [] left the plugin's "Try these prompts" (and its place in the README's prompt list) with nothing under it, and "" or "  "
+        # wrote an empty bullet; --check passed both.
+        for samples in ([], [""], ["Make a hero", "  "]):
+            with self.subTest(samples=samples):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", samples=samples)]),
+                                 ["scripts/plugins.json: plugin one: samples must hold at least one prompt, and no prompt may be blank"])
+
     def test_a_pipe_or_line_break_in_a_table_cell_is_refused_and_named_per_key(self) -> None:
         for key in build.TABLE_KEYS:
             for bad in ("A | B", "line one\nline two"):

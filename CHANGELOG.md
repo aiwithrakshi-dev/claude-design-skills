@@ -19,6 +19,8 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   shape and is unchanged: it could not be run here.
 - `build.py --check` fails when a plugin's `samples` is not a list of text. A single string passed, and the build wrote one
   README bullet for each letter.
+- `build.py --check` fails when a plugin's `samples` is an empty list or holds a blank prompt. `"samples": []` left the
+  plugin's "Try these prompts" with nothing under it, and `""` wrote an empty bullet.
 - `build.py --check` names the problem when `plugins` in `plugins.json` is not a list, when an entry is not an object
   (a string or `null`) or when a name, title, author, licence, upstream, category or best_for is not text. These used to end
   in a Python traceback that did not mention `plugins.json`.

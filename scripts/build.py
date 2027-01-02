@@ -346,7 +346,8 @@ def config_errors() -> list[str]:
     A blank text value (`"author": ""`) and a `note` that is not text (a list, a number: the READMEs printed ['a', 'b'] or 5) are
     refused as well; the build wrote an empty "Original author:" and `"author": {"name": ""}` into every file that quotes them.
     A key the build does not read (the typo "notes" for "note") is refused: the build dropped it and --check passed. So is a text
-    value with a space or line break at either end: `"license": " MIT"` was written as an empty licence in plugin.json."""
+    value with a space or line break at either end: `"license": " MIT"` was written as an empty licence in plugin.json. `"samples": []`
+    and a blank prompt in the list are refused too: they left the plugin's "Try these prompts" empty or with an empty bullet."""
     plugins = CFG["plugins"]
     if not isinstance(plugins, list):
         return ["scripts/plugins.json: plugins must be a list of plugin entries"]
@@ -381,6 +382,8 @@ def config_errors() -> list[str]:
         samples = p.get("samples")
         if "samples" in p and not (isinstance(samples, list) and all(isinstance(x, str) for x in samples)):
             errors.append(f"scripts/plugins.json: plugin {label}: samples must be a list of prompts")
+        elif "samples" in p and (not samples or any(not x.strip() for x in samples)):   # [] left "Try these prompts" empty, "" an empty bullet
+            errors.append(f"scripts/plugins.json: plugin {label}: samples must hold at least one prompt, and no prompt may be blank")
         if isinstance(name, str) and name:
             if name in seen:
                 errors.append(f"scripts/plugins.json: plugin {name} is listed more than once")
