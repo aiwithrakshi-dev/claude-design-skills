@@ -12,6 +12,10 @@ tools if you have connected them yourself.
 - Sign in with `npx @21st-dev/cli login`, which saves a token in `~/.config/21st/auth.json`, or pass an API key with
   `--api-key`, `TWENTYFIRST_TOKEN` or `API_KEY_21ST`. Publishing a theme and managing themes or templates need an API key.
   Keep the key out of your repository.
+- The `21st-ui` skill's setup text tells you to set the key "in the plugin configuration (variable `API_KEY_21ST`)". This plugin has
+  no configuration to set (`claude plugin configure website-dev-21st@aiwithrakshi` says it has no options) and no MCP server, so
+  export `API_KEY_21ST` in your shell for the CLI, or give the key to a 21st MCP connection you set up yourself as its `x-api-key`
+  header.
 
 ## What changes on your machine
 

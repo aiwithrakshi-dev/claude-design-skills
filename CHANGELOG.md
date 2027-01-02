@@ -8,6 +8,8 @@ Scripts, README, docs and one new `.gitattributes` only: no skill or plugin chan
   install them: `website-dev-21st`, `website-dev-design-taste`, `website-dev-dimensional-drawing`,
   `website-dev-frontend-slides`, `website-dev-mengto-collection`, `website-dev-motion-design`, `website-dev-oil-ui`,
   `website-dev-stageshow` and `website-dev-ui-polish`. `docs/ADDING_A_PLUGIN.md` says when a new plugin needs one.
+- `docs/plugins/website-dev-21st.md` says that the `21st-ui` skill's "plugin configuration (variable `API_KEY_21ST`)" does not
+  exist in this plugin (no options, no MCP server) and where the key goes instead.
 - The README's Requirements list and repository layout link to `docs/plugins/`; nothing in the README pointed at those
   pages before.
 - `install-claude-code.sh` stops with the usage when it is given an empty plugin name, such as an unset variable in quotes.
