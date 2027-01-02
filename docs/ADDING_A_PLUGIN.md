@@ -11,7 +11,8 @@ Everything the build writes (each plugin's `.claude-plugin/plugin.json`, `README
    have no skills (the shadcn connector has none); `website-dev-shadcn-mcp` is also the one plugin allowed to have no `LICENSE`.
 2. Add an entry to `scripts/plugins.json`. Each entry needs `name`, `title`, `author`, `license`, `upstream`, `best_for`,
    `category` and `samples` (a list of example prompts). Every one but `samples` is text that may not be blank, and `--check`
-   names a missing, blank or non-text value. `samples` needs at least one prompt and no prompt may be blank; `--check` names it
+   names a missing, blank or non-text value. `name` must be kebab-case (lowercase letters, digits and single hyphens): `--check`
+   refuses a space, a capital letter or an underscore, which `claude plugin validate` refuses or warns about. `samples` needs at least one prompt and no prompt may be blank; `--check` names it
    too. `author`, `license`, `upstream` and `best_for` go into table cells in the README, so
    they may not hold a `|` or a line break. `note` is optional, and must be text when given: it is shown in the plugin's README
    and in the main README's Requirements list. The first word of `license` is the licence written to `plugin.json`. `upstream` is

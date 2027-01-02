@@ -411,6 +411,17 @@ class ConfigErrors(unittest.TestCase):
                          ["scripts/plugins.json: plugin one : name must not start or end with a space or line break"])
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", license="MIT (see file)")]), [])   # spaces inside are fine
 
+    def test_a_plugin_name_that_is_not_kebab_case_is_refused(self) -> None:
+        # `claude plugin validate` refuses "website-dev-foo bar" and warns that a capital letter, "_" or a doubled or trailing "-" breaks the
+        # claude.ai marketplace sync; --check passed all of them (only the install-script lists were compared, with a confusing pair of lines)
+        for bad in ("Foo", "foo bar", "foo_bar", "foo-", "-foo", "foo--bar", "fóo", "foo.bar"):
+            with self.subTest(name=bad):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name=bad)]),
+                                 [f"scripts/plugins.json: plugin {bad}: name must be kebab-case (lowercase letters, digits and single hyphens), like website-dev-gsap"])
+        for good in ("one", "website-dev-gsap", "a1-b2-c3", "3d"):
+            with self.subTest(name=good):
+                self.assertEqual(self.errors([dict(FULL_PLUGIN, name=good)]), [])
+
     def test_a_key_the_build_does_not_read_is_refused_and_named(self) -> None:
         # "notes" for "note" passed --check, and the plugin README and the Requirements list lost the warning without a word
         self.assertEqual(self.errors([dict(FULL_PLUGIN, name="one", notes="Needs a key.")]),

@@ -347,7 +347,9 @@ def config_errors() -> list[str]:
     refused as well; the build wrote an empty "Original author:" and `"author": {"name": ""}` into every file that quotes them.
     A key the build does not read (the typo "notes" for "note") is refused: the build dropped it and --check passed. So is a text
     value with a space or line break at either end: `"license": " MIT"` was written as an empty licence in plugin.json. `"samples": []`
-    and a blank prompt in the list are refused too: they left the plugin's "Try these prompts" empty or with an empty bullet."""
+    and a blank prompt in the list are refused too: they left the plugin's "Try these prompts" empty or with an empty bullet.
+    A name that is not kebab-case (a space, a capital letter, "_", a doubled or trailing "-") is refused: `claude plugin validate`
+    errors on a space and warns that the others break the claude.ai marketplace sync."""
     plugins = CFG["plugins"]
     if not isinstance(plugins, list):
         return ["scripts/plugins.json: plugins must be a list of plugin entries"]
@@ -376,6 +378,10 @@ def config_errors() -> list[str]:
         padded = [k for k in text_keys if isinstance(p.get(k), str) and p[k].strip() and p[k] != p[k].strip()]
         if padded:   # license " MIT": split(" ")[0] is "", so plugin.json got an empty licence
             errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(padded)} must not start or end with a space or line break")
+        if isinstance(name, str) and name.strip() == name and name and not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+            # `claude plugin validate` refuses a space in a plugin name and warns that a capital letter, "_" or a doubled or trailing "-" breaks
+            # the claude.ai marketplace sync; the install scripts word-split their list, so a space also splits the name in two
+            errors.append(f"scripts/plugins.json: plugin {name}: name must be kebab-case (lowercase letters, digits and single hyphens), like website-dev-gsap")
         broken = [k for k in TABLE_KEYS if isinstance(p.get(k), str) and ("|" in p[k] or "\n" in p[k])]
         if broken:
             errors.append(f"scripts/plugins.json: plugin {label}: {', '.join(broken)} must not hold a | or a line break (it goes into a Markdown table row)")
